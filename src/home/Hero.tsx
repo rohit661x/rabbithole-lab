@@ -43,7 +43,7 @@ export function Hero({ typed, onStart, onDirect }: { typed: Typed; onStart: (top
         <div className="corner-labels" aria-hidden="true">
           <span className="c tl">[ {TOOLS.length} INDEXES ]</span><span className="c tr">[ REVIEW ]</span><span className="c bl">[ SURVIVED / STRUCK ]</span><span className="c br">[ ENTRY .MD ]</span>
         </div>
-        <a className="pill" href="#agents">{H.pill}<i aria-hidden="true">→</i></a>
+        <a className="pill" href="#launch">{H.pill}<i aria-hidden="true">→</i></a>
         <Title as="h1" id="hero-title" text={H.h1} />
         <p className="lead">{H.lead}</p>
         <div className="cta">

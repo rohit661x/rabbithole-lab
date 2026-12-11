@@ -8,7 +8,7 @@ export type TwoTone = { bold: string; soft: string };
 export const COPY = {
   meta: {
     title: "Rabbithole: put your name on something new",
-    description: "Bring a curiosity. Rabbithole generates the ideas, strikes down the known and the weak, and launches the experiment that tests the survivor.",
+    description: "Bring a curiosity. Rabbithole generates ideas, strikes down the known and the weak, and launches the test for the survivor. Launch is in preview.",
   },
 
   nav: {
@@ -26,7 +26,7 @@ export const COPY = {
   },
 
   hero: {
-    pill: "API, SDK and MCP are live in alpha",
+    pill: "Digs are live in alpha. Launch is in preview.",
     h1: { before: "Put your name on ", accent: "something new", after: "." },
     lead: "Bring a curiosity. Rabbithole generates the ideas, strikes down the known and the weak, and launches the experiment that tests the survivor. Dig by hand or by a hundred agents.",
     primary: "Start digging",
