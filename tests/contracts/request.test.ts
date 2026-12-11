@@ -39,6 +39,20 @@ test("money round-trips exactly", () => {
   assert.equal(ok({ question: "Which retrieval strategies reduce unsupported claims?", budget: { max_cost_usd: 1 } }).budget.max_cost_usd, "1.00");
 });
 
+test("the normalized spending cap never rounds fractional cents", () => {
+  const question = "Which questions are worth following up?";
+  for (const amount of ["0.056", "0.051", 0.055, 0.05000001, 0.49999999]) {
+    assert.match(bad({ question, budget: { max_cost_usd: amount } }, "invalid_request").message, /whole number of cents/);
+  }
+  for (const amount of ["0.050", "0.050000", 0.05]) {
+    assert.equal(ok({ question, budget: { max_cost_usd: amount } }).budget.max_cost_usd, "0.05");
+  }
+  for (const amount of ["0.500000", 0.5, 0.57]) {
+    assert.equal(ok({ question, budget: { max_cost_usd: amount } }).budget.max_cost_usd, Number(amount).toFixed(2));
+  }
+  assert.equal(toMicros("0.056789"), 56789, "underlying cost accounting retains micro-dollar precision");
+});
+
 test("equal requests hash equally regardless of key order", async () => {
   const a = ok({ question: "Which retrieval strategies reduce unsupported claims?", budget: { max_cycles: 1, max_searches: 10 } });
   const b = ok({ budget: { max_searches: 10, max_cycles: 1 }, question: "Which retrieval strategies reduce unsupported claims?" });

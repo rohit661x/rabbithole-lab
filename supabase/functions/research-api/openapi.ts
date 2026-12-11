@@ -248,7 +248,7 @@ export const OPENAPI = {
           ),
           budget: obj(
             {
-              max_cost_usd: { type: ["string", "number"], description: `USD, ${LIMITS.max_cost_usd.min} to ${LIMITS.max_cost_usd.max}, default ${LIMITS.max_cost_usd.default}` },
+              max_cost_usd: { type: ["string", "number"], description: `USD in whole cents, ${LIMITS.max_cost_usd.min} to ${LIMITS.max_cost_usd.max}, default ${LIMITS.max_cost_usd.default}` },
               max_duration_seconds: { type: "integer", minimum: LIMITS.max_duration_seconds.min, maximum: LIMITS.max_duration_seconds.max, default: LIMITS.max_duration_seconds.default },
               max_cycles: { type: "integer", minimum: LIMITS.max_cycles.min, maximum: LIMITS.max_cycles.max, default: LIMITS.max_cycles.default },
               max_searches: { type: "integer", minimum: LIMITS.max_searches.min, maximum: LIMITS.max_searches.max, default: LIMITS.max_searches.default },

@@ -139,7 +139,11 @@ export function validateRequest(input: unknown): Result {
     if (!Number.isFinite(m)) problems.push("budget.max_cost_usd must be a decimal amount such as \"0.50\"");
     else if (m < toMicros(LIMITS.max_cost_usd.min)) problems.push(`budget.max_cost_usd must be at least ${LIMITS.max_cost_usd.min}`);
     else if (m > toMicros(LIMITS.max_cost_usd.max)) unsupported.push(`budget.max_cost_usd can be at most ${LIMITS.max_cost_usd.max} during the alpha`);
-    else max_cost_usd = (m / 1_000_000).toFixed(2);
+    else {
+      const cents = (m / 1_000_000).toFixed(2);
+      if (Number(cents) !== Number(bb.max_cost_usd)) problems.push("budget.max_cost_usd must be a whole number of cents");
+      else max_cost_usd = cents;
+    }
   }
   const budget: EffectiveLimits = {
     max_cost_usd,

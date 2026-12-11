@@ -168,6 +168,8 @@ What the words mean: a candidate that **passed review** cleared the recorded AI 
 | Active runs per workspace | 2 | |
 | Question | | 10 to 400 characters; `context` up to 4000 |
 
+Supply the spending cap in whole cents. Both `"0.50"` and `0.5` mean fifty cents. A fractional-cent cap such as `"0.056"` returns `400 invalid_request`. Usage accounting retains micro-dollar precision.
+
 Asking for more than a limit is `422 unsupported_constraint`, never silently capped. Costs are estimates under a versioned price table (`usage.price_version`); a call whose cost is uncertain stays reserved (`reconciliation: "pending"`).
 
 ## Retention

@@ -17,7 +17,7 @@ export const RESEARCH_TOOL_INPUT = {
     allowed_sources: { type: "array", items: { type: "string", enum: [...SOURCES] } },
     evidence_access: { type: "string", enum: ["abstracts"], description: "Evidence depth supported by the lab." },
     include_datasets: { type: "boolean", description: "Also look for open datasets an idea could be tested on." },
-    max_cost_usd: { type: "string", description: `Spending cap in USD, ${LIMITS.max_cost_usd.min} to ${LIMITS.max_cost_usd.max}.` },
+    max_cost_usd: { type: "string", description: `Spending cap in USD, in whole cents, ${LIMITS.max_cost_usd.min} to ${LIMITS.max_cost_usd.max}.` },
     max_cycles: { type: "integer", minimum: LIMITS.max_cycles.min, maximum: LIMITS.max_cycles.max },
     max_duration_seconds: { type: "integer", minimum: LIMITS.max_duration_seconds.min, maximum: LIMITS.max_duration_seconds.max },
     max_searches: { type: "integer", minimum: LIMITS.max_searches.min, maximum: LIMITS.max_searches.max },
