@@ -20,6 +20,12 @@ A person can do this by hand on the website. An agent can do it through the API,
 
 Emotional register: the quiet thrill of the lab notebook at 2 a.m. Tesla, Curie, Ramanujan, and you. Confident and plain. Never hype, never "revolutionary", never exclamation marks.
 
+### Fixed lines
+
+- Headline: **Put your name on something new.** (carrot on "something new")
+- Tagline for titles and share cards: "Rabbithole: put your name on something new"
+- The three verbs of the product, always in this order: **generate, strike down, launch.**
+
 ### What we may claim
 
 - This is a prototype of the end product. The marketing page presents the full loop, including launched experiments, as the product. The Launch section carries a small `[ PREVIEW ]` label.
