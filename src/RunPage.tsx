@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Candidate, type EventPage, isTerminal, type ProposedTest, renderReportMarkdown, type Report, type RunEvent, type RunView, type UsageSnapshot } from "../packages/contracts/src/index.ts";
-import { api, ApiFailure, type Result } from "./api";
-import { Rabbit } from "./Hole";
+import { RabbitholeError as ApiFailure } from "../packages/sdk-typescript/src/errors.ts";
+import type { Result } from "./api";
+import { EARWORM_EXAMPLE_URL } from "./example-route";
+import { Rabbit } from "./Rabbit";
 import {
   CANDIDATE_STATUS, candidateGroups, candidateNote, elapsed, failedSearches, focusCandidate, isActive, lastWorkingPhase, MARK, mergeEvents, money,
   OUTCOME_TEXT, priorComparison, progress, SOURCE_LABEL, soFar, STATUS_LABEL, statusDetail, stopReasonText, tally, uncertainty,
@@ -12,12 +14,19 @@ import "./run.css";
 
 type Source = { getRun(): Promise<RunView>; events(after: number): Promise<EventPage>; result(): Promise<Result>; cancel(): Promise<RunView>; fixture: boolean };
 
-const apiSource = (id: string): Source => ({ getRun: () => api.getRun(id), events: (a) => api.events(id, a), result: () => api.result(id), cancel: () => api.cancel(id), fixture: false });
+async function apiSource(id: string): Promise<Source> {
+  const { api } = await import("./api");
+  return { getRun: () => api.getRun(id), events: (a) => api.events(id, a), result: () => api.result(id), cancel: () => api.cancel(id), fixture: false };
+}
 
-async function fixtureSource(id: string): Promise<Source> {
+async function fixtureSource(id: string, sample = false): Promise<Source> {
   const { fixture, isFixture } = await import("./fixtures");
   if (!isFixture(id)) throw new ApiFailure({ code: "not_found", message: "No such fixture.", status: 404 });
   let cur = fixture(id), cancelling = false;
+  if (sample && cur.report) {
+    cur.run = { ...cur.run, run_id: "example-earworms" };
+    cur.report = { ...cur.report, run_id: cur.run.run_id };
+  }
   const wait = <T,>(x: T) => new Promise<T>((done) => setTimeout(done, 120, x));
   return {
     fixture: true,
@@ -31,13 +40,12 @@ async function fixtureSource(id: string): Promise<Source> {
   };
 }
 
-const FIXTURES_ON = import.meta.env.DEV || import.meta.env.VITE_RH_FIXTURES === "1";
-export const wantsFixture = (id: string) => FIXTURES_ON && id.startsWith("fixture");
+const wantsFixture = (id: string) => import.meta.env.DEV && id.startsWith("fixture");
 
 type Data = { run: RunView | null; report: Report | null; usage: UsageSnapshot | null; events: RunEvent[]; missing: boolean; noReport: boolean; trouble: string };
 
 // Poll the run and its events while it is active; fetch the report once it is terminal; then stop.
-function useRun(id: string) {
+function useRun(id: string, sample: boolean) {
   const empty: Data = { run: null, report: null, usage: null, events: [], missing: false, noReport: false, trouble: "" };
   const [d, setD] = useState<Data>(empty);
   const [src, setSrc] = useState<Source | null>(null);
@@ -77,10 +85,11 @@ function useRun(id: string) {
         later(Math.min(60, 5 * 2 ** Math.min(fails, 4)));
       }
     }
-    (wantsFixture(id) ? fixtureSource(id) : Promise.resolve(apiSource(id))).then((s) => { if (off) return; source = s; setSrc(s); kick.current = () => later(0.3); tick(); })
-      .catch(() => setD((x) => ({ ...x, missing: true })));
+    const load = sample ? fixtureSource("fixture", true) : wantsFixture(id) ? fixtureSource(id) : apiSource(id);
+    load.then((s) => { if (off) return; source = s; setSrc(s); kick.current = () => later(0.3); tick(); })
+      .catch(() => { if (!off) setD((x) => ({ ...x, missing: true })); });
     return () => { off = true; clearTimeout(timer); };
-  }, [id]);
+  }, [id, sample]);
   return { ...d, source: src, kick: useCallback(() => kick.current(), []) };
 }
 
@@ -253,8 +262,8 @@ function CandidateCard({ c, report, open, focused }: { c: Candidate; report: Rep
 
 /* ---------- The page ---------- */
 
-export function RunPage({ id, onHome, onNewRequest }: { id: string; onHome: () => void; onNewRequest: (seed: string) => void }) {
-  const { run: polled, report, usage, events, missing, noReport, trouble, source, kick } = useRun(id);
+export function RunPage({ id, onHome, onNewRequest, sample = false }: { id: string; onHome: () => void; onNewRequest?: (seed: string) => void; sample?: boolean }) {
+  const { run: polled, report, usage, events, missing, noReport, trouble, source, kick } = useRun(id, sample);
   const [override, setOverride] = useState<RunView | null>(null);
   const [copied, setCopied] = useState("");
   useEffect(() => setOverride(null), [polled]);
@@ -264,7 +273,7 @@ export function RunPage({ id, onHome, onNewRequest }: { id: string; onHome: () =
   const header = (
     <header className="rp-top">
       <button className="brand" onClick={onHome}><Rabbit />Rabbithole</button>
-      <nav><a href="/#runs" onClick={(e) => { e.preventDefault(); onHome(); setTimeout(() => document.getElementById("runs")?.scrollIntoView(), 50); }}>Your runs</a><a href="/#agents">Connect your agent</a></nav>
+      <nav>{sample ? <a href="/#get-title">Back to homepage</a> : <a href="/#runs" onClick={(e) => { e.preventDefault(); onHome(); setTimeout(() => document.getElementById("runs")?.scrollIntoView(), 50); }}>Your runs</a>}<a href="/#agents">Connect your agent</a></nav>
     </header>
   );
 
@@ -280,8 +289,8 @@ export function RunPage({ id, onHome, onNewRequest }: { id: string; onHome: () =
   );
 
   const active = isActive(run.status);
-  const link = run.links.web?.startsWith("http") ? run.links.web : `${location.origin}/?run=${encodeURIComponent(run.run_id)}`;
-  const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied("Link copied. Only this account can open it."); } catch { setCopied(link); } };
+  const link = sample ? new URL(EARWORM_EXAMPLE_URL, location.origin).href : run.links.web?.startsWith("http") ? run.links.web : `${location.origin}/?run=${encodeURIComponent(run.run_id)}`;
+  const copy = async () => { try { await navigator.clipboard.writeText(link); setCopied(sample ? "Sample report link copied." : "Link copied. Only this account can open it."); } catch { setCopied(link); } };
   const so = soFar(events);
   const focus = report ? focusCandidate(report) : null;
   const shownUsage = usage ?? report?.execution.usage_at_publication ?? run.usage;
@@ -292,17 +301,18 @@ export function RunPage({ id, onHome, onNewRequest }: { id: string; onHome: () =
   return (
     <main className="runpage">
       {header}
-      {fixture && <p className="fixture-banner">Fixture data: a report derived from a legacy public demo lab, rendered without any network calls. Development only.</p>}
+      {sample && <p className="fixture-banner">Sample report adapted from the public earworm lab. Usage and costs are illustrative.</p>}
+      {fixture && !sample && <p className="fixture-banner">Fixture data: a report derived from a legacy public demo lab, rendered without any network calls. Development only.</p>}
 
       {/* 1. Status and meaningful phase */}
       <section className={`rp-head ${run.status}`} aria-labelledby="rp-q">
         <div className="rp-in">
-          <p className="kicker">Private research run, started {CLIENT[run.client] ?? `from ${run.client}`} on {when(run.created_at)}</p>
+          <p className="kicker">{sample ? "Public lab example" : `Private research run, started ${CLIENT[run.client] ?? `from ${run.client}`} on ${when(run.created_at)}`}</p>
           <h1 id="rp-q">{run.question}</h1>
           <p className="status-line" role="status" aria-live="polite"><span className={`pill-status ${run.status}`}>{STATUS_LABEL[run.status]}</span>{statusDetail(run)}</p>
           <Steps run={run} events={events} />
           <p className="meta">
-            <span>Estimated cost {money(shownUsage.estimated_cost_usd)} of {money(run.limits.max_cost_usd)} cap</span>
+            <span>{sample ? "Illustrative cost" : "Estimated cost"} {money(shownUsage.estimated_cost_usd)} of {money(run.limits.max_cost_usd)} cap</span>
             <span>{shownUsage.searches} searches</span>
             <span>{active ? "Running for" : "Took"} {elapsed(start, run.finished_at ?? new Date().toISOString())}</span>
           </p>
@@ -345,7 +355,7 @@ export function RunPage({ id, onHome, onNewRequest }: { id: string; onHome: () =
             <p className="stamp none">{run.report_completeness === "none" || noReport ? "No report" : "Loading the report"}</p>
             <h2 id="rp-assess" className="sr">Assessment</h2>
             <p className="summary">{run.summary ?? stopReasonText(run.stop_reason, run.status)}</p>
-            {run.stop_reason === "needs_clarification" && run.clarification && <div className="clarify"><h3>The lab needs to know</h3><ul>{run.clarification.questions.map((q) => <li key={q}>{q}</li>)}</ul><button className="open" onClick={() => onNewRequest(run.question)}>Write a clearer request</button></div>}
+            {run.stop_reason === "needs_clarification" && run.clarification && onNewRequest && <div className="clarify"><h3>The lab needs to know</h3><ul>{run.clarification.questions.map((q) => <li key={q}>{q}</li>)}</ul><button className="open" onClick={() => onNewRequest(run.question)}>Write a clearer request</button></div>}
           </>}
         </section>
 
@@ -382,7 +392,7 @@ export function RunPage({ id, onHome, onNewRequest }: { id: string; onHome: () =
               <details><summary>All {report.coverage.queries.length} queries</summary><ul className="queries">{report.coverage.queries.map((q) => <li key={q.at + q.query + q.provider}><em>{q.provider}</em> {q.query} <span>{q.ok ? `${q.results} results` : "failed"}</span></li>)}</ul></details>
             </div>
             <div className="fact">
-              <h2>Usage</h2>
+              <h2>{sample ? "Illustrative usage" : "Usage"}</h2>
               <p className="big">{money(shownUsage.estimated_cost_usd)} <span>estimated, of a {money(run.limits.max_cost_usd)} cap</span></p>
               <p className="fine">An estimate from price table {shownUsage.price_version}, {shownUsage.reconciliation === "settled" ? "settled" : "still being reconciled"}. {Number(shownUsage.reserved_cost_usd) > 0 && `${money(shownUsage.reserved_cost_usd)} is reserved for calls whose final cost is not known yet.`}</p>
               <dl className="nums"><div><dt>Model calls</dt><dd>{shownUsage.model_calls}</dd></div><div><dt>Searches</dt><dd>{shownUsage.searches}</dd></div><div><dt>Tokens</dt><dd>{Math.round((shownUsage.input_tokens + shownUsage.output_tokens) / 1000)}k</dd></div></dl>
