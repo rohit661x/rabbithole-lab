@@ -72,4 +72,4 @@ No keys are needed for the tests. A live run costs money: keep `max_cost_usd` sm
 
 ## Origin
 
-Built solo at Supabase Builder Day Toronto, 10 December 2026, then rebuilt the same night as a callable research lab. Published in two repos with the same history: [rabbithole](https://github.com/rohit661x/rabbithole), the original, and [rabbithole-lab](https://github.com/rohit661x/rabbithole-lab), the copy used for submission.
+Built solo at Supabase Builder Day Toronto, 10 December 2026, then rebuilt the same night as a callable research lab. Frontend, service and release changes for the Vercel application live in [rabbithole-lab](https://github.com/rohit661x/rabbithole-lab). The [original event repository](https://github.com/rohit661x/rabbithole) preserves the earlier project history.
