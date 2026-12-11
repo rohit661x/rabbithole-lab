@@ -249,7 +249,10 @@ export class FakeStore implements RunStore {
   createRun(): Promise<never> { throw new Error("not in fake"); }
   getRun(): Promise<RunRow | null> { throw new Error("not in fake"); }
   listRuns(): Promise<RunRow[]> { throw new Error("not in fake"); }
+  listAdoption(): Promise<never> { throw new Error("not in fake"); }
+  recordAdoption(): Promise<never> { throw new Error("not in fake"); }
   getReport(): Promise<Report | null> { throw new Error("not in fake"); }
+  getLedger(): Promise<never> { throw new Error("not in fake"); }
   events(): Promise<never> { throw new Error("not in fake"); }
   requestCancel(): Promise<RunRow | null> { throw new Error("not in fake"); }
 }

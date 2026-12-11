@@ -76,15 +76,26 @@ export function review(job: ClaimedJob, deps: Deps): Promise<void> {
       };
     });
     const closest = out.closest?.label ? cites.resolve(out.closest.label, labelled.byLabel) : null;
+    const priorWork = closest ? {
+      closest_source_id: closest.id,
+      what_it_shows: prose(out.closest.what_it_shows),
+      difference: prose(out.closest.difference),
+    } : null;
+    const priorCheck = results.find((result) => result.criterion_id === "K1");
+    const missingComparison = priorCheck?.result === "pass" && (!priorWork?.what_it_shows || !priorWork.difference);
+    if (missingComparison) {
+      priorCheck.result = "unknown";
+      priorCheck.note = "The reviewer did not provide a comparison with a retrieved paper that explains what the proposed idea adds.";
+    }
     const datasets = (out.datasets ?? []).map((l) => dlabelled ? cites.resolve(l, dlabelled.byLabel) : (cites.dropped++, null)).filter((s) => !!s).slice(0, 2).map((s) => s!.id);
     const passed = results.every((r) => r.result === "pass");
     const reviewed: CandidateData = {
       ...data,
       proposed_test: { ...data.proposed_test, datasets },
       review: results,
-      prior_work: closest ? { closest_source_id: closest.id, what_it_shows: prose(out.closest.what_it_shows), difference: prose(out.closest.difference) } : null,
+      prior_work: priorWork,
       counterevidence: (out.counterevidence ?? []).map(prose).filter(Boolean).slice(0, 3),
-      review_summary: prose(out.reason) || null,
+      review_summary: missingComparison ? priorCheck.note : prose(out.reason) || null,
       review_inspected: [...labelled.shown, ...(dlabelled?.shown ?? [])],
       review_dropped_citations: cites.dropped,
     };

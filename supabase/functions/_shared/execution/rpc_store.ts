@@ -1,7 +1,7 @@
 // RunStore over the public.rh_* Postgres functions (docs/adr/0002). Portable: no Deno or Node globals.
 // The executor is `client.rpc` in production (supabase_store.ts) and a PGlite query in tests.
 // Every function returns jsonb or a scalar, so rows arrive as plain JSON and only need light shaping here.
-import type { Report, RunEvent, StopReason } from "../../../../packages/contracts/src/index.ts";
+import type { Report, RunEvent, RunLedger, StopReason } from "../../../../packages/contracts/src/index.ts";
 import type {
   CandidateRow,
   ClaimedJob,
@@ -90,8 +90,17 @@ export function rpcStore(rpc: Rpc): RunStore {
       const x = (await call("rh_list_runs", { p_workspace_id: workspace_id, p_limit: opts.limit, p_before: opts.before ?? null })) as Json[] | null;
       return (x ?? []).map(toRunRow);
     },
+    async listAdoption(workspace_id, run_id) {
+      return (await call("rh_list_adoption", { p_workspace_id: workspace_id, p_run_id: run_id })) as Awaited<ReturnType<RunStore["listAdoption"]>>;
+    },
+    async recordAdoption(workspace_id, run_id, candidate_id, action) {
+      return (await call("rh_record_adoption", { p_workspace_id: workspace_id, p_run_id: run_id, p_candidate_id: candidate_id, p_action: action })) as Awaited<ReturnType<RunStore["recordAdoption"]>>;
+    },
     async getReport(workspace_id, run_id) {
       return ((await call("rh_get_report", { p_workspace_id: workspace_id, p_run_id: run_id })) as Report | null) ?? null;
+    },
+    async getLedger(workspace_id, run_id) {
+      return (await call("rh_run_ledger", { p_workspace_id: workspace_id, p_run_id: run_id })) as RunLedger | null;
     },
     async events(workspace_id, run_id, after, limit) {
       const x = (await call("rh_events", { p_workspace_id: workspace_id, p_run_id: run_id, p_after: after, p_limit: limit })) as Json[] | null;

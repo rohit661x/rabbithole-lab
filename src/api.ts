@@ -1,5 +1,6 @@
 // The website's client for the research API: @rabbithole/sdk, authenticated as the visitor's
 // anonymous guest account. The website is just another client of the same /v1 routes.
+import type { AdoptionAction } from "../packages/contracts/src/index.ts";
 import type { Report, UsageSnapshot } from "../packages/contracts/src/index.ts";
 import { type ApiKeyInfo, type CreatedKey, Rabbithole, RabbitholeError } from "../packages/sdk-typescript/src/index.ts";
 import { ensureUser, supabase } from "./data";
@@ -33,7 +34,10 @@ export type Result = { ready: true; report: Report; current_usage: UsageSnapshot
 
 export const api = {
   createRun: (request: Parameters<Rabbithole["runs"]["create"]>[0], idempotencyKey: string) => plain(actor.runs.create(request, { idempotencyKey })),
+  adoption: (runId: string) => plain(reader.runs.adoption(runId)),
+  recordAdoption: (runId: string, candidateId: string, action: AdoptionAction) => plain(reader.runs.recordAdoption(runId, candidateId, action)),
   listRuns: () => plain(reader.runs.list()),
+  getRunLedger: (runId: string, signal?: AbortSignal) => plain(reader.runs.ledger(runId, { signal })),
   getRun: (runId: string) => plain(reader.runs.get(runId)),
   events: (runId: string, after: number) => plain(reader.runs.events(runId, { after })),
   cancel: (runId: string) => plain(reader.runs.cancel(runId)),
