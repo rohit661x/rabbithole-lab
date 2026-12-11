@@ -45,6 +45,8 @@ export interface UsageSnapshot {
 
 /** GET /v1/runs/{id} */
 export interface RunView {
+  /** Only present when this launch was explicitly enrolled by its owner. */
+  forward_evaluation_opt_in?: true;
   schema_version: "run.v1";
   run_id: string;
   status: ExecutionStatus;
@@ -128,4 +130,14 @@ export interface RunListItem {
 export interface RunList {
   runs: RunListItem[];
   next_cursor: string | null;
+}
+
+
+/** First observed, owner-reported actions on a candidate in an enrolled, frozen report. */
+export const ADOPTION_ACTIONS = ["test_plan_opened", "copied", "exported", "pursuing"] as const;
+export type AdoptionAction = (typeof ADOPTION_ACTIONS)[number];
+export interface AdoptionSignal {
+  candidate_id: string;
+  action: AdoptionAction;
+  recorded_at: string;
 }
