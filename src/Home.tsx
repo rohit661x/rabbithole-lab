@@ -140,7 +140,7 @@ export function Home({ seen, finished, here, typed, labs, onStart, onDirect, onE
           <div className="intro">
             <h1 id="hero-title">Give your agent a research lab.</h1>
             <p className="lead">Start with a topic. We’ll help you find a question worth digging into. Your lab reads paper abstracts and proposes an experiment you can try.</p>
-            <a className="connect-agent" href="#agents">Connect your agent</a>
+            <a className="connect-agent" href="#agents"><svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="m8.5 15.5 7-7m-5 6-1.8 1.8a3.5 3.5 0 0 1-5-5L7 8m6.5 1.5 1.8-1.8a3.5 3.5 0 1 1 5 5L17 16"/></svg>Connect your agent</a>
           </div>
           <div className="launch">
             <Ask typed={typed} onStart={onStart} onDirect={onDirect} big />

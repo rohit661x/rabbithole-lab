@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import claudeIcon from "./assets/clients/claude-color.svg";
+import chatgptIcon from "./assets/clients/openai.svg";
+import cursorIcon from "./assets/clients/cursor.svg";
+import mcpIcon from "./assets/clients/mcp.svg";
 import { MCP_TOOLS } from "../packages/contracts/src/index.ts";
 import { AGENT_ACCESS, api, API_BASE, type ApiKey, ApiFailure, type NewApiKey } from "./api";
 import { supabase } from "./data";
@@ -18,16 +22,55 @@ function Copy({ text, label }: { text: string; label: string }) {
   return <button type="button" className="copy" onClick={copy} aria-label={label}>{done ? "Copied" : "Copy"}</button>;
 }
 
-const TABS = [["claude", "Claude Code"], ["json", "MCP config"], ["curl", "HTTP API"], ["sdk", "TypeScript SDK"]] as const;
-const TAB_NOTE: Record<(typeof TABS)[number][0], string> = {
-  claude: "Set RABBITHOLE_API_KEY in your shell, then run this command. In Claude Code, open /mcp to check the connection.",
-  json: "For remote HTTP MCP clients. Replace YOUR_API_KEY in your private client configuration.",
-  curl: "Set RABBITHOLE_API_KEY in your shell. This read-only request lists one run from your workspace. An empty list is a successful response.",
-  sdk: "Build the SDK from the repository and set RABBITHOLE_API_KEY. This example previews your question and spending cap for free.",
-};
+const APPS = [
+  { id: "claude", label: "Claude", icon: claudeIcon },
+  { id: "cursor", label: "Cursor", icon: cursorIcon },
+  { id: "chatgpt", label: "ChatGPT", icon: chatgptIcon },
+  { id: "other", label: "Another app", icon: mcpIcon },
+] as const;
+type Client = (typeof APPS)[number]["id"] | "developer";
+const PREVIEW_PROMPT = "Use Rabbithole to preview a question about finding new planets. Show me the scope and spending cap. Stop before launch.";
+
+function CopyBlock({ text, label }: { text: string; label: string }) {
+  return <div className="code"><pre tabIndex={0}><code>{text}</code></pre><Copy text={text} label={label} /></div>;
+}
+
+function SetupInstructions({ client }: { client: Exclude<Client, "chatgpt"> }) {
+  const s = snippets(API_BASE);
+  const [mode, setMode] = useState("default");
+  if (client === "developer") return <div className="snip">
+    <div className="setup-format"><label htmlFor="api-interface">Interface</label><select id="api-interface" value={mode} onChange={e => setMode(e.target.value)}>
+      <option value="default">HTTP API</option><option value="sdk">TypeScript SDK</option>
+    </select></div>
+    <p>Set RABBITHOLE_API_KEY in your shell. {mode === "sdk" ? "Build the SDK from the repository, then preview a request." : "List one run from your workspace. An empty list is a successful response."}</p>
+    <CopyBlock text={mode === "sdk" ? s.sdk : s.curl} label="Copy the client example" />
+    {mode === "default" && <details className="api-start"><summary>Start a research run</summary>
+      <p>This request starts a run with a spending cap. Use the same idempotency key when retrying.</p>
+      <CopyBlock text={s.startRun} label="Copy the start request" /></details>}
+    <a className="connector-reference" href={`${API_BASE}/openapi.json`} target="_blank" rel="noreferrer">OpenAPI reference</a>
+  </div>;
+  return <div className="snip">
+    {client === "claude" && <div className="setup-format"><label htmlFor="claude-format">Use with</label><select id="claude-format" value={mode} onChange={e => setMode(e.target.value)}>
+      <option value="default">Claude chat</option><option value="code">Claude Code</option>
+    </select></div>}
+    {client === "claude" && mode === "default" ? <>
+      <p>In Claude, open Customize → Connectors and add a custom web connector. Paste this server URL.</p>
+      <CopyBlock text={`${API_BASE}/mcp`} label="Copy the Claude connector URL" />
+      <p>Choose API key, select Authorization: Bearer, then paste your Rabbithole key. Your workspace admin may need to enable custom connectors.</p>
+    </> : client === "claude" ? <>
+      <p>Set RABBITHOLE_API_KEY in your shell, run this command, then open /mcp in Claude Code.</p>
+      <CopyBlock text={s.claude} label="Copy the Claude Code command" />
+    </> : <>
+      <p>{client === "cursor" ? "In Cursor’s MCP settings, open your user MCP configuration and add this entry under mcpServers. Keep any other servers you already use." : "Add this server to the private configuration of an MCP app that supports HTTP and bearer keys."} Replace YOUR_API_KEY with your Rabbithole key.</p>
+      <CopyBlock text={s.json} label="Copy the MCP configuration" />
+    </>}
+    <p className="preview-example">Try a free preview in your app</p>
+    <CopyBlock text={PREVIEW_PROMPT} label="Copy the preview prompt" />
+  </div>;
+}
 
 const RESULT_MESSAGE: Record<Exclude<ConnectionResult, "denied">, string> = {
-  verified: `Key accepted. The hosted MCP server returned all ${MCP_TOOLS.length} research tools. Finish setup in your client below.`,
+  verified: `Key accepted. The hosted MCP server returned all ${MCP_TOOLS.length} research tools. Finish setup in your app.`,
   unreachable: "Could not reach the hosted MCP server. Check your connection and try again.",
   unexpected: "The server returned an unexpected tool list. Try again before configuring your client.",
 };
@@ -116,7 +159,7 @@ function Keys() {
   };
   return (
     <div className="keys">
-      <h3>1. Create an API key</h3>
+      <h4>Your Rabbithole key</h4>
       <form className="key-form" onSubmit={create}>
         <label htmlFor="key-name">Key name</label>
         <input ref={nameInput} id="key-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
@@ -152,9 +195,21 @@ function Keys() {
 }
 
 export function Connect() {
-  const [tab, setTab] = useState<(typeof TABS)[number][0]>("claude");
-  const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const s = snippets(API_BASE);
+  const [client, setClient] = useState<Client>("claude");
+  const [opened, setOpened] = useState(false);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const picker = useRef<HTMLDivElement>(null);
+  function selectClient(next: Client) {
+    setClient(next);
+    setOpened(true);
+  }
+  useEffect(() => {
+    if (opened && window.matchMedia("(max-width: 760px)").matches) heading.current?.focus();
+  }, [client, opened]);
+  function back() {
+    setOpened(false);
+    requestAnimationFrame(() => picker.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]')?.focus());
+  }
   const tools = <ul className="tools-planned" aria-label={AGENT_ACCESS === "alpha" ? "MCP tools" : "Planned MCP tools"}>{MCP_TOOLS.map((t) => <li key={t.name}><code>{t.name}</code><span>{TOOL_SAYS[t.name] ?? t.title}</span></li>)}</ul>;
 
   if (AGENT_ACCESS !== "alpha") return (
@@ -169,40 +224,29 @@ export function Connect() {
     </div>
   );
 
-  const keyNav = (e: React.KeyboardEvent, i: number) => {
-    const d = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0;
-    if (!d) return;
-    const j = (i + d + TABS.length) % TABS.length;
-    setTab(TABS[j][0]); tabs.current[j]?.focus();
-  };
+  const currentApp = APPS.find(app => app.id === client);
   return (
-    <div className="agents live">
-      <div className="agents-intro">
-        <p className="soon alpha">Alpha</p>
+    <div className="agents live client-picker" data-open={opened}>
+      <div className="agents-intro" ref={picker}>
         <h2>Connect your agent</h2>
-        <p>Give your agent research tools over MCP, or call the same lab over HTTP. Both return a private report with the ideas, papers and proposed test.</p>
-        <a className="connector-reference" href={`${API_BASE}/openapi.json`} target="_blank" rel="noreferrer">OpenAPI reference</a>
-        {tools}
-        <ul className="alpha-limits" aria-label="Alpha limits">{ALPHA_LIMITS.map((l) => <li key={l}>{l}</li>)}</ul>
+        <p>Where do you want to use Rabbithole?</p>
+        <div className="app-options" role="group" aria-label="Choose your app">
+          {APPS.map(app => <button type="button" key={app.id} aria-pressed={client === app.id} onClick={() => selectClient(app.id)}>
+            <span className="app-mark"><img src={app.icon} alt="" width="26" height="26" /></span>
+            <span>{app.label}</span><span className="app-arrow" aria-hidden="true">→</span>
+          </button>)}
+        </div>
+        <button className="developer-option" type="button" aria-pressed={client === "developer"} onClick={() => selectClient("developer")}>API &amp; SDK</button>
+        <details className="tool-details"><summary>Research tools and limits</summary>{tools}
+          <ul className="alpha-limits" aria-label="Alpha limits">{ALPHA_LIMITS.map(l => <li key={l}>{l}</li>)}</ul>
+        </details>
       </div>
       <div className="agents-setup">
-        <Keys />
-        <div className="snips">
-          <h3>2. Add Rabbithole to your agent</h3>
-          <div className="snip-tabs" role="tablist" aria-label="Setup instructions">
-            {TABS.map(([k, label], i) => <button key={k} ref={(el) => { tabs.current[i] = el; }} role="tab" id={`tab-${k}`} aria-controls="snip-panel" aria-selected={tab === k} tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)} onKeyDown={(e) => keyNav(e, i)}>{label}</button>)}
-          </div>
-          <div className="snip" role="tabpanel" id="snip-panel" aria-labelledby={`tab-${tab}`}>
-            <p className="fine">{TAB_NOTE[tab]}</p>
-            <div className="code"><pre tabIndex={0}><code>{s[tab]}</code></pre><Copy text={s[tab]} label={`Copy the ${TABS.find((t) => t[0] === tab)![1]} snippet`} /></div>
-            {(tab === "claude" || tab === "json") && <p className="fine">Once connected, try asking your agent: “Use Rabbithole to preview a question about finding new planets. Show me the scope and spending cap. Stop before launch.”</p>}
-            {tab === "curl" && <details className="api-start">
-              <summary>Start a research run</summary>
-              <p className="fine">This request starts a run with a spending cap. Keep the same idempotency key if you retry.</p>
-              <div className="code"><pre tabIndex={0}><code>{s.startRun}</code></pre><Copy text={s.startRun} label="Copy the start request" /></div>
-            </details>}
-          </div>
-        </div>
+        <button type="button" className="app-back" onClick={back}>← Choose another app</button>
+        <h3 ref={heading} tabIndex={-1}>{currentApp ? currentApp.label : "API & SDK"}</h3>
+        {client === "chatgpt" && <p>ChatGPT setup is coming once Rabbithole supports OAuth. You can preview the same research question in the <a href="#hero-title">web app</a> today.</p>}
+        <div hidden={client === "chatgpt"}><Keys /></div>
+        {client !== "chatgpt" && <SetupInstructions key={client} client={client} />}
       </div>
     </div>
   );
