@@ -212,3 +212,5 @@ main.runpage { display:block; height:auto; min-height:100dvh; background:var(--p
   .client-picker .agents-setup { border:0; background:transparent; padding:0; }
   .app-back { display:block; }
 }
+
+.request .source-preset { min-height:44px; padding:6px 0; text-align:left; color:var(--carrot-ink); font-weight:600; text-decoration:underline; text-underline-offset:3px; }

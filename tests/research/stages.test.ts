@@ -245,6 +245,23 @@ test("every search stays inside allowed_sources", async () => {
   assert.ok(store.retrievals.every((r) => ["arxiv", "pubmed"].includes(r.provider)));
 });
 
+test("PubMed-only papers and DataCite datasets remain distinct in the finished report", async () => {
+  const { store, deps } = lab({
+    plan: () => ({ ...PLAN, team: PLAN.team.map(t => ({ ...t, source: "pubmed" })) }),
+    synthesize: () => ({ ideas: [idea(1, 1, { data_query: "music recall" })] }),
+    review: () => verdict(["pass", "pass", "pass", "pass"], { datasets: ["D1"] }),
+  });
+  store.seedRun(request({ allowed_sources: ["pubmed"], include_datasets: true }, { max_cycles: 1 }));
+  await drain(store, deps);
+  const report = store.lastReport()!.report;
+  assert.deepEqual(reportProblems(report), []);
+  assert.deepEqual(new Set(store.retrievals.map(r => r.provider)), new Set(["pubmed", "datacite"]));
+  assert.ok(report.sources.some(s => s.provider === "pubmed" && s.kind === "paper"));
+  const dataset = report.sources.find(s => s.provider === "datacite" && s.kind === "dataset");
+  assert.ok(dataset);
+  assert.deepEqual(report.candidates[0].proposed_test?.datasets, [dataset.id]);
+});
+
 test("a specialist with a disallowed index is dropped from the team", async () => {
   const { store, deps } = lab();
   store.seedRun(request({ allowed_sources: ["arxiv"] }, { max_cycles: 1 }));

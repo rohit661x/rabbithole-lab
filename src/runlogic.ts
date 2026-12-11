@@ -102,7 +102,7 @@ export function willWont(c: Card): { will: string; wont: string } {
   const sources = list(SOURCES.filter((s) => c.sources.includes(s)).map((s) => SOURCE_LABEL[s])) || "no sources";
   const cycles = c.max_cycles === 1 ? "one cycle" : `up to ${c.max_cycles} cycles`;
   return {
-    will: `It will search ${sources} for titles and abstracts, propose competing hypotheses, try to knock each one down against fixed review criteria, and propose a test, over ${cycles}${c.include_datasets ? ", and look for open datasets a test could use" : ""}. It stops at an estimated ${money(c.max_cost_usd)}.`,
+    will: `It will search ${sources} for titles and abstracts, propose competing hypotheses, try to knock each one down against fixed review criteria, and propose a test, over ${cycles}${c.include_datasets ? ", and look for datasets on DataCite for proposed tests" : ""}. It stops at an estimated ${money(c.max_cost_usd)}.`,
     wont: "It won't read full texts, run experiments or show the run to anyone else. A candidate that passes has cleared AI review checks against the abstracts found, nothing more.",
   };
 }
