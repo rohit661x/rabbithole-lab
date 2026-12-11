@@ -1,0 +1,24 @@
+{
+  "freeze_sha256": "d0c244a688167383950a2f1bda4859642975e0ecf39b1f5b7a02c20f644532e7",
+  "pool_sha256": "0125977116fd4b6bdd527488e7da65760c14b2cc26204d93d2b93b50329a27c3",
+  "reviewer": "Synthetic example adjudication",
+  "rows": [
+    {
+      "review_id": "2348e31a9f2eba15789c85659bf5d67a6b5d761dd869d58e906cf6a52a8b7b3a",
+      "proposal": {
+        "mechanism": "A continuous edge stripe helps keep the category visible as a tile rotates.",
+        "test": "Compare rotated tiles with a continuous stripe against tiles with a single edge mark.",
+        "prediction": "Tiles with a continuous stripe will have fewer sorting errors."
+      },
+      "decision": {
+        "anticipated": true,
+        "reason": "Both compare continuous stripes with edge marks while tiles rotate.",
+        "paper_id": "target-B",
+        "mechanism_quote": "keeps the category cue visible through rotation",
+        "test_quote": "compared a continuous stripe with a single mark on rotated tiles",
+        "result": "contradicted",
+        "result_quote": "Sorting error rates were equal across the two markings."
+      }
+    }
+  ]
+}

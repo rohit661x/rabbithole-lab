@@ -1,0 +1,33 @@
+{
+  "purpose": "synthetic_calibration",
+  "model": null,
+  "sessions": [
+    {
+      "id": "synthetic-tiles",
+      "curiosity": "Can a tile pattern help people sort tiles?",
+      "persona": "curious_layperson",
+      "narrowing": [],
+      "spec": "Compare the effects of edge markings on sorting errors.",
+      "budget_microusd": 0,
+      "arms": [
+        {
+          "name": "rabbithole",
+          "source_ids": [
+            "seed-A"
+          ],
+          "cost_microusd": null,
+          "candidates": [
+            {
+              "id": "proposal-A",
+              "cycle": 1,
+              "status": "unassessed",
+              "mechanism": "A continuous edge stripe helps keep the category visible as a tile rotates.",
+              "test": "Compare rotated tiles with a continuous stripe against tiles with a single edge mark.",
+              "prediction": "Tiles with a continuous stripe will have fewer sorting errors."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

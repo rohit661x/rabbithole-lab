@@ -6,6 +6,8 @@ The contract tests prove the plumbing: idempotency, budgets, terminal states and
 
 ## Offline prototype audit
 
+For the date-bounded benchmark, run the separate [historical control](historical-control.md). It calibrates the scoring instrument on synthetic held-out papers.
+
 Run the prototype audit before enabling research execution. It reads the checked-in public demo and its cancelled variant on disk. The command uses the same artifacts as the report preview and writes one deterministic JSON document to stdout.
 
 ```sh
