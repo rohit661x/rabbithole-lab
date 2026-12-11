@@ -7,14 +7,11 @@
 // - Only errors the API marks retryable, and network failures, are retried, with backoff.
 // - waitForResult only polls. It never starts a run, and when it stops it tells you the run_id.
 import type {
-  AdoptionAction,
-  AdoptionSignal,
   AcceptResponse,
   ApiErrorBody,
   EventPage,
   Report,
   ResearchRequest,
-  RunLedger,
   RunList,
   RunView,
   UsageSnapshot,
@@ -269,18 +266,6 @@ export class Runs {
     return withRun(runId, this.#c.request<RunView>({ method: "GET", path: `/v1/runs/${id(runId)}`, retry: "safe", signal: opts.signal }));
   }
 
-  adoption(runId: string): Promise<{ signals: AdoptionSignal[] }> {
-    return withRun(runId, this.#c.request({ method: "GET", path: `/v1/runs/${id(runId)}/adoption`, retry: "safe" }));
-  }
-
-  /** Retries return the first recorded occurrence for this candidate and action. */
-  recordAdoption(runId: string, candidateId: string, action: AdoptionAction): Promise<AdoptionSignal> {
-    return withRun(runId, this.#c.request({
-      method: "POST", path: `/v1/runs/${id(runId)}/adoption`,
-      body: { candidate_id: candidateId, action }, retry: "safe",
-    }));
-  }
-
   /** The report of a finished run. Throws not_ready (with details.poll_after_seconds) while it is running. */
   result(runId: string, opts?: { format?: "json"; signal?: AbortSignal }): Promise<RunResult>;
   result(runId: string, opts: { format: "markdown"; signal?: AbortSignal }): Promise<string>;
@@ -298,10 +283,6 @@ export class Runs {
   /** The report as Markdown, rendered by the service from the same report object. */
   markdown(runId: string, opts: { signal?: AbortSignal } = {}): Promise<string> {
     return withRun(runId, this.#c.request<string>({ method: "GET", path: `/v1/runs/${id(runId)}/report.md`, retry: "safe", as: "text", signal: opts.signal }));
-  }
-
-  ledger(runId: string, opts: { signal?: AbortSignal } = {}): Promise<RunLedger> {
-    return withRun(runId, this.#c.request<RunLedger>({ method: "GET", path: `/v1/runs/${id(runId)}/ledger`, retry: "safe", signal: opts.signal }));
   }
 
   events(runId: string, opts: { after?: number; limit?: number; signal?: AbortSignal } = {}): Promise<EventPage> {

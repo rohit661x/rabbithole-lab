@@ -11,8 +11,6 @@ export type ClientKind = (typeof CLIENTS)[number];
 /** What a caller sends to POST /v1/runs. Everything except the question is optional. */
 export interface ResearchRequest {
   question: string;
-  /** Explicit consent to evaluate this private launch against later work and record follow-up actions. */
-  forward_evaluation_opt_in?: boolean;
   context?: string;
   constraints?: {
     in_scope?: string[];
@@ -42,8 +40,6 @@ export interface EffectiveLimits {
 
 /** The request after validation, with every default filled in. This is what gets stored and hashed. */
 export interface NormalizedRequest {
-  /** Omitted when not opted in, preserving hashes for all earlier requests. */
-  forward_evaluation_opt_in?: true;
   question: string;
   context: string | null;
   constraints: {
@@ -90,12 +86,9 @@ function whole(v: unknown, field: keyof typeof LIMITS, problems: string[], unsup
 export function validateRequest(input: unknown): Result {
   const problems: string[] = [], unsupported: string[] = [];
   if (!isObj(input)) return { ok: false, error: apiError("invalid_request", "The request body must be a JSON object.") };
-  const known = new Set(["question", "context", "constraints", "budget", "metadata", "forward_evaluation_opt_in"]);
+  const known = new Set(["question", "context", "constraints", "budget", "metadata"]);
   for (const k of Object.keys(input)) if (!known.has(k)) problems.push(`unknown field "${k}"`);
 
-  if (input.forward_evaluation_opt_in !== undefined && typeof input.forward_evaluation_opt_in !== "boolean") {
-    problems.push("forward_evaluation_opt_in must be true or false");
-  }
   const question = typeof input.question === "string" ? tidy(input.question) : "";
   if (question.length < 10 || question.length > 400) problems.push("question must be 10 to 400 characters");
 
@@ -167,7 +160,6 @@ export function validateRequest(input: unknown): Result {
   return {
     ok: true,
     request: {
-      ...(input.forward_evaluation_opt_in === true ? { forward_evaluation_opt_in: true as const } : {}),
       question,
       context,
       constraints: { in_scope, out_of_scope, allowed_sources, evidence_access: "abstracts", include_datasets: cc.include_datasets === true },

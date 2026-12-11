@@ -111,16 +111,6 @@ const ROUTES: Route[] = [
       },
     },
   },
-  {
-    pattern: new RegExp(`^/v1/runs/${ID}/adoption$`),
-    methods: {
-      GET: async ({ ctx, params }) => send(await svc.getAdoption(ctx, params[0])),
-      POST: async ({ req, ctx, params }) => {
-        const body = await readJson(req);
-        return body.ok ? send(await svc.recordAdoption(ctx, params[0], body.value)) : body.res;
-      },
-    },
-  },
   { pattern: new RegExp(`^/v1/runs/${ID}$`), methods: { GET: async ({ ctx, params }) => send(await svc.getRunView(ctx, params[0])) } },
   {
     pattern: new RegExp(`^/v1/runs/${ID}/result$`),
@@ -144,7 +134,6 @@ const ROUTES: Route[] = [
       },
     },
   },
-  { pattern: new RegExp(`^/v1/runs/${ID}/ledger$`), methods: { GET: async ({ ctx, params }) => send(await svc.getLedger(ctx, params[0])) } },
   {
     pattern: new RegExp(`^/v1/runs/${ID}/events$`),
     methods: {

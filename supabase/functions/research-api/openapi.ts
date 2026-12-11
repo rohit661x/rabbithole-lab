@@ -4,7 +4,6 @@
 //   node -e 'import("./supabase/functions/research-api/openapi.ts").then(m => process.stdout.write(JSON.stringify(m.OPENAPI, null, 2) + "\n"))' > docs/openapi.json
 // Enums come from the contracts.
 import {
-  ADOPTION_ACTIONS,
   CLIENTS,
   COMPLETENESS,
   ERROR_CODES,
@@ -107,19 +106,6 @@ export const OPENAPI = {
         responses: { "200": { description: "The run", content: jsonBody(ref("RunView")) }, ...E400, ...E401, ...E404 },
       },
     },
-    "/v1/runs/{run_id}/adoption": {
-      get: {
-        tags: ["runs"], operationId: "getAdoption", summary: "List observed candidate actions for an enrolled run",
-        parameters: [runIdParam],
-        responses: { "200": { description: "First observation per candidate and action", content: jsonBody(obj({ signals: { type: "array", items: ref("AdoptionSignal") } })) }, ...E400, ...E401, ...E404 },
-      },
-      post: {
-        tags: ["runs"], operationId: "recordAdoption", summary: "Record an action on one candidate in an enrolled, frozen report",
-        parameters: [runIdParam],
-        requestBody: { required: true, content: jsonBody(obj({ candidate_id: { type: "string", minLength: 1, maxLength: 100 }, action: en(ADOPTION_ACTIONS) }, ["candidate_id", "action"], { additionalProperties: false })) },
-        responses: { "200": { description: "Original, idempotent observation", content: jsonBody(ref("AdoptionSignal")) }, ...E400, ...E401, ...E404 },
-      },
-    },
     "/v1/runs/{run_id}/result": {
       get: {
         tags: ["runs"],
@@ -146,13 +132,6 @@ export const OPENAPI = {
         summary: "The report as Markdown",
         parameters: [runIdParam],
         responses: { "200": { description: "Markdown", content: { "text/markdown": { schema: str } } }, ...E401, ...E404, "409": errorResp("not_ready or run_terminal") },
-      },
-    },
-    "/v1/runs/{run_id}/ledger": {
-      get: {
-        tags: ["runs"], operationId: "getRunLedger", summary: "Usage, recorded searches and changes for each attempted research step",
-        parameters: [runIdParam],
-        responses: { "200": { description: "Current workspace-owned ledger. Amounts are in millionths of a US dollar.", content: jsonBody(ref("RunLedger")) }, ...E400, ...E401, ...E404 },
       },
     },
     "/v1/runs/{run_id}/events": {
@@ -237,23 +216,6 @@ export const OPENAPI = {
       },
     },
     schemas: {
-      RunLedger: obj({
-        run_id: str,
-        steps: { type: "array", items: obj({
-          key: str, kind: en(["plan", "explore", "synthesize", "review", "decide", "adapt", "assemble"]),
-          cycle: int, status: en(["queued", "running", "done", "failed", "cancelled"]), attempts: int,
-          charges: { type: "array", items: obj({
-            kind: en(["model", "search"]), label: nullable(str), model: nullable(str), attempt: nullable(int),
-            state: en(["reserved", "pending", "settled", "released"]), reserved_micros: int, actual_micros: nullable(int), input_tokens: int, output_tokens: int,
-          }) },
-          searches: { type: "array", items: obj({ provider: str, query: str, ok: { type: "boolean" }, count: int }) },
-          sources_added: { type: "array", items: str }, candidate_ids: { type: "array", items: str },
-          changes: obj({
-            criteria_fixed: int, review_status: str, checks: { type: "array", items: obj({ criterion_id: str, result: str }) },
-            strategy_version: int, strategy_reason: str, decision: str, published_revision: int, skipped: str,
-          }, []),
-        }) },
-      }),
       ResearchRequest: obj(
         {
           question: { type: "string", minLength: 10, maxLength: 400 },
@@ -279,7 +241,6 @@ export const OPENAPI = {
             [],
             { additionalProperties: false },
           ),
-          forward_evaluation_opt_in: { type: "boolean", default: false, description: "Opt this private run into later evaluation and candidate action recording." },
           metadata: { type: "object", additionalProperties: { type: "string", maxLength: 200 }, maxProperties: 10 },
         },
         ["question"],
@@ -315,7 +276,6 @@ export const OPENAPI = {
           limits,
           usage,
           summary: nullable(str),
-          forward_evaluation_opt_in: { const: true, description: "Present only for explicitly enrolled runs." },
           clarification: obj({ questions: { type: "array", items: str } }),
           poll_after_seconds: nullable(int),
           links,
@@ -325,7 +285,6 @@ export const OPENAPI = {
           "created_at", "started_at", "finished_at", "deadline_at", "limits", "usage", "summary", "poll_after_seconds", "links",
         ],
       ),
-      AdoptionSignal: obj({ candidate_id: str, action: en(ADOPTION_ACTIONS), recorded_at: { type: "string", format: "date-time" } }),
       RunResult: obj({ report: ref("Report"), current_usage: usage }),
       Report: {
         type: "object",

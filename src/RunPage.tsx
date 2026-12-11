@@ -3,10 +3,9 @@ import { type Candidate, type EventPage, isTerminal, type ProposedTest, renderRe
 import { api, ApiFailure, type Result } from "./api";
 import { Rabbit } from "./Hole";
 import {
-  CANDIDATE_STATUS, candidateGroups, candidateNote, elapsed, failedSearches, focusCandidate, isActive, lastWorkingPhase, MARK, mergeEvents, money,
+  CANDIDATE_STATUS, candidateGroups, elapsed, failedSearches, focusCandidate, isActive, lastWorkingPhase, MARK, mergeEvents, money,
   OUTCOME_TEXT, progress, SOURCE_LABEL, soFar, STATUS_LABEL, statusDetail, stopReasonText, tally, uncertainty,
 } from "./runlogic";
-import { StepLedger } from "./StepLedger";
 import "./run.css";
 
 /* ---------- Where the run comes from: the API, or local fixture data ---------- */
@@ -101,12 +100,11 @@ function Mark({ result }: { result: "pass" | "fail" | "unknown" }) {
   return <span className={`verdict ${result}`}><i aria-hidden="true">{m.symbol}</i>{m.word}</span>;
 }
 
-function Download({ name, type, body, children, onDownload }: { name: string; type: string; body: () => string; children: string; onDownload?: () => void }) {
+function Download({ name, type, body, children }: { name: string; type: string; body: () => string; children: string }) {
   const save = () => {
     const url = URL.createObjectURL(new Blob([body()], { type }));
     const a = Object.assign(document.createElement("a"), { href: url, download: name });
     a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
-    onDownload?.();
   };
   return <button type="button" className="ghost" onClick={save}>{children}</button>;
 }
@@ -147,108 +145,21 @@ function TestBody({ t, report }: { t: ProposedTest; report: Report }) {
   const items = (xs: string[], none: string) => xs.length ? <ul>{xs.map((x) => <li key={x}>{x}</li>)}</ul> : <p className="none">{none}</p>;
   return (
     <>
-      <p className="setup">{t.setup}</p>
+      <p className="test-summary">{t.summary}</p>
       <dl className="test-grid">
         <div><dt>Baseline or control</dt><dd>{t.baseline ?? <span className="none">Not specified</span>}</dd></div>
         <div><dt>What to measure</dt><dd>{items(t.measurements, "Not specified")}</dd></div>
         <div><dt>Confounds to rule out</dt><dd>{items(t.confounds, "None listed")}</dd></div>
-        {!t.falsification && <div className="missing"><dt>What would count against it</dt><dd>Not specified</dd></div>}
+        <div><dt>It would be wrong if</dt><dd>{t.falsification ?? <span className="none">Not specified</span>}</dd></div>
         {t.missing.length > 0 && <div className="missing"><dt>Could not be specified</dt><dd>{items(t.missing, "")}</dd></div>}
         {t.datasets.length > 0 && <div><dt>Possible open data</dt><dd>{t.datasets.map((d) => <Cite key={d} id={d} report={report} />)}</dd></div>}
       </dl>
+      <details className="setup"><summary>Full setup</summary><p>{t.setup}</p></details>
     </>
   );
 }
 
-type AdoptionAction = Parameters<typeof api.recordAdoption>[2];
-
-function useAdoption(runId: string, enabled: boolean) {
-  const [pursuing, setPursuing] = useState<Set<string>>(() => new Set());
-  useEffect(() => {
-    if (!enabled) return;
-    let active = true;
-    api.adoption(runId).then(({ signals }) => {
-      if (active) setPursuing((old) => new Set([...old, ...signals.filter((s) => s.action === "pursuing").map((s) => s.candidate_id)]));
-    }).catch(() => { /* A fresh mark is idempotent even if saved marks could not be loaded. */ });
-    return () => { active = false; };
-  }, [enabled, runId]);
-
-  async function record(candidateId: string, action: AdoptionAction) {
-    if (!enabled) return;
-    await api.recordAdoption(runId, candidateId, action);
-    if (action === "pursuing") setPursuing((old) => new Set([...old, candidateId]));
-  }
-  // Copying, exporting and opening the test still work when the follow-up service is offline.
-  function observe(candidateId: string, action: Exclude<AdoptionAction, "pursuing">) {
-    void record(candidateId, action).catch(() => {});
-  }
-  return { enabled, pursuing, record, observe };
-}
-
-type Adoption = ReturnType<typeof useAdoption>;
-
-function PriorWork({ c, report }: { c: Candidate; report: Report }) {
-  const prior = c.prior_work;
-  const source = report.sources.find((s) => s.id === prior?.closest_source_id);
-  return (
-    <div className="evidence-pair">
-      <div>
-        <h4>Closest prior work</h4>
-        {source ? <>
-          <a href={source.url} target="_blank" rel="noreferrer">{source.title}{source.year && ` (${source.year})`}</a>
-          <p className="evidence-depth">{source.access === "metadata" ? "Only the source metadata was inspected." : source.access === "abstract" ? "Evidence from the abstract" : "Evidence from the full text"}</p>
-          {source.access !== "metadata" && prior?.what_it_shows && <p>{prior.what_it_shows}</p>}
-        </> : <p className="none">{c.status === "unassessed" ? "This candidate did not reach a prior-work review." : "The review did not link a closest source."}</p>}
-      </div>
-      <div>
-        <h4>What this idea might add</h4>
-        <p>{source && prior?.difference ? prior.difference : "A specific difference from earlier work has yet to be established."}</p>
-      </div>
-    </div>
-  );
-}
-
-function IdeaActions({ c, report, adoption }: { c: Candidate; report: Report; adoption: Adoption }) {
-  const [note, setNote] = useState("");
-  const [saving, setSaving] = useState(false);
-  const saved = adoption.pursuing.has(c.id);
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(candidateNote(c, report));
-      setNote("Idea copied.");
-      adoption.observe(c.id, "copied");
-    } catch { setNote("Could not copy. Use Download idea to save the note."); }
-  }
-  async function pursue() {
-    setSaving(true);
-    try { await adoption.record(c.id, "pursuing"); setNote("Saved to this run."); }
-    catch { setNote("Could not save your choice. Try again."); }
-    finally { setSaving(false); }
-  }
-  return (
-    <div className="idea-actions">
-      <button type="button" onClick={copy}>Copy idea</button>
-      <Download name={`rabbithole-${report.run_id}-${c.id}.txt`} type="text/plain;charset=utf-8" body={() => candidateNote(c, report)} onDownload={() => adoption.observe(c.id, "exported")}>Download idea</Download>
-      {adoption.enabled && <button type="button" disabled={saved || saving} onClick={pursue}>{saved ? "Marked as pursuing" : saving ? "Saving…" : "I’m pursuing this"}</button>}
-      <span role="status">{note}</span>
-    </div>
-  );
-}
-
-function TestPlan({ c, report, adoption }: { c: Candidate; report: Report; adoption: Adoption }) {
-  const test = c.proposed_test;
-  if (!test) return <p className="say">This report did not record an experiment for this idea.</p>;
-  return <>
-    <p className="test-summary">{test.summary}</p>
-    {test.falsification && <p className="test-falsifier"><b>What would count against it</b> {test.falsification}</p>}
-    <details className="test-plan" onToggle={(event) => { if (event.currentTarget.open) adoption.observe(c.id, "test_plan_opened"); }}>
-      <summary>Open test plan for {c.name}</summary>
-      <TestBody t={test} report={report} />
-    </details>
-  </>;
-}
-
-function CandidateCard({ c, report, open, featured, adoption }: { c: Candidate; report: Report; open: boolean; featured: boolean; adoption: Adoption }) {
+function CandidateCard({ c, report, open }: { c: Candidate; report: Report; open: boolean }) {
   const crit = new Map(report.review_contract.criteria.map((k) => [k.id, k]));
   const t = tally(c), rec = c.id === report.assessment.recommended_candidate_id;
   const firstBad = c.review.find((x) => x.result === "fail") ?? c.review.find((x) => x.result === "unknown");
@@ -266,14 +177,10 @@ function CandidateCard({ c, report, open, featured, adoption }: { c: Candidate; 
           ))}
         </ul>
       ) : <p className="none">Not reviewed: the run stopped before this candidate was reviewed.</p>}
-      {!featured && <PriorWork c={c} report={report} />}
+      {c.prior_work && <div className="prior"><h4>Closest prior work located</h4><p><Cite id={c.prior_work.closest_source_id} report={report} /> {report.sources.find((s) => s.id === c.prior_work!.closest_source_id)?.title} {c.prior_work.what_it_shows}</p>{c.prior_work.difference && <p><b>Difference claimed:</b> {c.prior_work.difference}</p>}</div>}
       {c.counterevidence.length > 0 && <div className="counter"><h4>Counterevidence and open questions</h4><ul>{c.counterevidence.map((x) => <li key={x}>{x}</li>)}</ul></div>}
       {c.supporting.length > 0 && <details className="links"><summary>Evidence linked to this candidate ({c.supporting.length})</summary><ul>{c.supporting.map((l) => <li key={l.source_id + l.reason}><Cite id={l.source_id} report={report} /> <em>{l.stance}</em> {l.reason}</li>)}</ul></details>}
-      {!featured && <>
-        <h4 className="candidate-test">Proposed experiment</h4>
-        <TestPlan c={c} report={report} adoption={adoption} />
-        <IdeaActions c={c} report={report} adoption={adoption} />
-      </>}
+      {c.proposed_test && !rec && <details className="links"><summary>Its proposed test, not run</summary><TestBody t={c.proposed_test} report={report} /></details>}
     </>
   );
   return (
@@ -301,7 +208,6 @@ export function RunPage({ id, onHome, onNewRequest }: { id: string; onHome: () =
   useEffect(() => setOverride(null), [polled]);
   const run = override ?? polled;
   const fixture = !!source?.fixture;
-  const adoption = useAdoption(id, !!report && !fixture && run?.forward_evaluation_opt_in === true);
 
   const header = (
     <header className="rp-top">
@@ -367,7 +273,6 @@ export function RunPage({ id, onHome, onNewRequest }: { id: string; onHome: () =
             <h2 id="rp-assess" className="sr">Assessment</h2>
             {focus && <p className="claim">{focus.hypothesis}</p>}
             <p className="summary">{report.assessment.summary}</p>
-            {focus && <PriorWork c={focus} report={report} />}
             <p className="next"><b>Next action.</b> {report.assessment.next_action}</p>
             {report.question.interpreted !== report.question.original && <p className="interp">Interpreted as: “{report.question.interpreted}”</p>}
             {(report.question.in_scope.length > 0 || report.question.out_of_scope.length > 0) && <p className="interp">{report.question.in_scope.length > 0 && <>In scope: {report.question.in_scope.join("; ")}. </>}{report.question.out_of_scope.length > 0 && <>Out of scope: {report.question.out_of_scope.join("; ")}.</>}</p>}
@@ -391,17 +296,6 @@ export function RunPage({ id, onHome, onNewRequest }: { id: string; onHome: () =
         </section>
 
         {report && <>
-          {/* 4. Proposed test and unresolved uncertainty */}
-          <section className="test" aria-labelledby="rp-test">
-            <h2 id="rp-test">Proposed test <span className="notrun">Not run</span></h2>
-            {focus ? <>
-              <p className="say">For {focus.name} ({focus.id}).</p>
-              <TestPlan c={focus} report={report} adoption={adoption} />
-              <IdeaActions c={focus} report={report} adoption={adoption} />
-            </> : <p className="say">This run did not select a candidate to test.{report.candidates.some((c) => c.proposed_test) && " Individual proposals are available in the candidate reviews below."}</p>}
-            {unc.length > 0 && <><h3>Unresolved uncertainty</h3><ul className="unc">{unc.map((u) => <li key={u}>{u}</li>)}</ul></>}
-          </section>
-
           {/* 3. Candidates */}
           <section className="cands" aria-labelledby="rp-cands">
             <h2 id="rp-cands">Candidates</h2>
@@ -409,8 +303,18 @@ export function RunPage({ id, onHome, onNewRequest }: { id: string; onHome: () =
             <ol className="criteria">{report.review_contract.criteria.map((k) => <li key={k.id}><span className="kid">{k.id}</span><b>{k.name}</b><span>{k.question}</span></li>)}</ol>
             <p className="legend"><Mark result="pass" /> passed the check <Mark result="fail" /> failed it <Mark result="unknown" /> could not be assessed, never counted as a pass</p>
             {candidateGroups(report).map((g) => (
-              <div key={g.key} className="group"><h3 className="group-title">{g.title}</h3>{g.items.map((c) => <CandidateCard key={c.id} c={c} report={report} open={c.status === "passed_checks"} featured={c.id === focus?.id} adoption={adoption} />)}</div>
+              <div key={g.key} className="group"><h3 className="group-title">{g.title}</h3>{g.items.map((c) => <CandidateCard key={c.id} c={c} report={report} open={c.status === "passed_checks"} />)}</div>
             ))}
+          </section>
+
+          {/* 4. Proposed test and unresolved uncertainty */}
+          <section className="test" aria-labelledby="rp-test">
+            <h2 id="rp-test">Proposed test <span className="notrun">Not run</span></h2>
+            {focus?.proposed_test ? <>
+              <p className="say">For {focus.name} ({focus.id}). This is a proposal: nothing in this run performed an experiment.</p>
+              <TestBody t={focus.proposed_test} report={report} />
+            </> : <p className="say">No candidate passed review, so there is no recommended test. Each candidate's own proposal is in its full review above.</p>}
+            {unc.length > 0 && <><h3>Unresolved uncertainty</h3><ul className="unc">{unc.map((u) => <li key={u}>{u}</li>)}</ul></>}
           </section>
 
           {/* 5. Coverage, usage, limitations, stop reason */}
@@ -459,8 +363,6 @@ export function RunPage({ id, onHome, onNewRequest }: { id: string; onHome: () =
             ))}
           </details>
         </>}
-
-        {!fixture && <StepLedger key={id} runId={id} />}
 
         {/* 6. Activity */}
         <details className="activity" open={active}>

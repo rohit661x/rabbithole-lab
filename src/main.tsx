@@ -1,4 +1,4 @@
-import { StrictMode, useEffect, useState } from "react";
+import { StrictMode, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { checkName, countPapers, featured, loadMine, loadNodes, loadRecent, loadRun, type Node, nudge, openLab, type Run, supabase } from "./data";
 import { Hole, Rabbit } from "./Hole";
@@ -13,6 +13,26 @@ import { Feed, Stats, Trace } from "./Telemetry";
 import "./style.css";
 
 const STATUS = { draft: "Spec ready", survived: "Idea passed lab review", exhausted: "No idea passed lab review", failed: "Stopped" };
+const ms = (s: string) => new Date(s).getTime();
+
+// Play a finished dig back at speed, from its real timestamps.
+function useReplay(run: Run | null, nodes: Node[], on: boolean, take: number) {
+  const [t, setT] = useState(0);
+  useEffect(() => {
+    if (!on || !run || !nodes.length) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { setT(1); return; }
+    const began = performance.now(), PLAY = 9000;
+    const id = setInterval(() => setT(Math.min(1, (performance.now() - began) / PLAY)), 120); // play once, then rest on the result
+    return () => clearInterval(id);
+  }, [on, run?.id, nodes.length, take]);
+  const order = useMemo(() => [...new Set(nodes.flatMap((n) => [ms(n.created_at), n.finished_at ? ms(n.finished_at) : 0]))].filter(Boolean).sort((a, b) => a - b), [nodes]);
+  const now = order[Math.min(order.length - 1, Math.floor(t * order.length))] ?? 0;
+  const seen = useMemo(() => !on ? nodes : nodes.filter((n) => ms(n.created_at) <= now).map((n) =>
+    n.finished_at && ms(n.finished_at) <= now ? n
+    : { ...n, output: null, status: nodes.some((k) => k.parent_id === n.id && k.role !== "tool" && ms(k.created_at) <= now) ? "waiting" as const : "running" as const }), [nodes, now, on]);
+  return { seen, finished: !on ? run?.status !== "running" : t >= 1 };
+}
+
 // Mission control for one lab: telemetry, its spec, and what it has taught itself.
 function LabPanel({ run, seen, version, note, onNew }: { run: Run; seen: Node[]; version: number; note: string; onNew: () => void }) {
   const [tab, setTab] = useState<"Activity" | "Spec" | "Playbook">("Activity");
@@ -46,6 +66,7 @@ function App() {
   const [mine, setMine] = useState<Run[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [typed, setTyped] = useState({ text: "", note: "" }); // handed back to the homepage if the first question fails
+  const [take, setTake] = useState(0); // times the homepage replay was restarted
   const [opening, setOpening] = useState(false);
   const [line, setLine] = useState<string | null>(null); // waiting for a free spot
   const [note, setNote] = useState("");
@@ -112,8 +133,11 @@ function App() {
       setNote(full ? "Ten labs are digging right now. Keep this page open and yours will start when a spot frees up, or watch one below." : m);
     } finally { setOpening(false); }
   };
-  const seen = nodes;
-  const finished = run?.status !== "running";
+  const share = async () => {
+    try { await navigator.clipboard.writeText(`${location.origin}/?dig=${run!.id}`); setNote("Link copied."); } catch { setNote(`${location.origin}/?dig=${run!.id}`); }
+  };
+
+  const { seen, finished } = useReplay(run, nodes, !id, take);
   const agents = seen.filter((n) => n.role !== "tool").length;
   const version = Math.max(1, ...seen.filter((n) => n.role === "learner" && n.status === "done").map((n) => n.round + 1));
   const papers = countPapers(seen);
@@ -148,7 +172,7 @@ function App() {
         <header><button className="brand" onClick={() => go(null)}><Rabbit />Rabbithole</button></header>
         <div className="ask">
           <h1>{card.labName ? "Check your request" : "Ask it precisely"}</h1>
-          <p className="lede">{card.labName ? "This is everything the run will be held to. Edit the question, scope, sources and limits. The research run starts when you confirm." : "Write the question as you would hand it to a research assistant. Add scope to rule topics in or out, then set the spending cap."}</p>
+          <p className="lede">{card.labName ? "This is everything the run will be held to. Edit the question, scope, sources and limits; nothing is spent until you start it." : "Write the question as you would hand it to a research assistant. Add scope to rule topics in or out, then set the spending cap."}</p>
           <ul className="how">
             <li>The lab proposes competing hypotheses and tries to knock each one down against review criteria it fixes before reviewing.</li>
             <li>If none survive, it revises its strategy and runs another cycle, within your cap.</li>
@@ -161,7 +185,7 @@ function App() {
     </main>
   );
   if (!id && !draft) return (
-    <Home key={fresh} here={here} typed={typed} onStart={begin} onDirect={direct} onExplore={() => go(featured.run.id)}
+    <Home key={fresh} seen={seen} finished={finished} here={here} typed={typed} onStart={begin} onDirect={() => direct()} onExplore={() => go(featured.run.id)} onReplay={() => setTake((t) => t + 1)}
       labs={<><YourRuns onOpen={goRun} />{list("Your public demo labs (legacy)", mine, LEGACY_MINE)}{list("Public demo labs from the room", room, undefined, true)}</>} />
   );
   return (
@@ -185,7 +209,7 @@ function App() {
               <div><p><b>{run.lab?.name ?? "Designing a lab"}</b><span className="v">version {version}</span></p><p className="count">{run.question}</p></div>
               <p className="count">{agents} agents, {papers} papers</p>
             </div>
-            <Hole key={run.id} run={run} nodes={seen} showFinding={finished} />
+            <Hole key={run.id} run={run} nodes={seen} showFinding={finished} onFinding={share} />
             <Trace seen={seen} all={nodes} live={run.status === "running"} />
           </> : <div className="empty">{missing ? "" : id ? "Opening the lab" : <span className="waking"><span className="running"><span className="burrow"><Rabbit /></span></span>Digging up a real lab</span>}</div>}
       </section>

@@ -46,16 +46,3 @@ test("equal requests hash equally regardless of key order", async () => {
   const c = ok({ question: "Which retrieval strategies reduce unsupported claims?", budget: { max_cycles: 2, max_searches: 10 } });
   assert.notEqual(await requestHash(a), await requestHash(c));
 });
-
-test("forward evaluation requires explicit consent and preserves existing idempotency hashes", async () => {
-  const question = "Which retrieval strategies reduce unsupported claims?";
-  const old = ok({ question });
-  const optedOut = ok({ question, forward_evaluation_opt_in: false });
-  const optedIn = ok({ question, forward_evaluation_opt_in: true });
-  assert.deepEqual(old, optedOut);
-  assert.equal("forward_evaluation_opt_in" in old, false);
-  assert.equal(optedIn.forward_evaluation_opt_in, true);
-  assert.notEqual(await requestHash(old), await requestHash(optedIn));
-  bad({ question, forward_evaluation_opt_in: "true" }, "invalid_request");
-  bad({ question, forward_evaluation_opt_in: null }, "invalid_request");
-});

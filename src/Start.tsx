@@ -8,7 +8,7 @@ const ROUNDS = 2;
 export type Draft = { crumbs: string[]; writing: boolean };
 
 // The homepage hands over a topic. Up to two narrowing questions, both optional, then the
-// answers are compiled into a request the visitor can edit before launching the research run.
+// answers are compiled into a request the visitor can edit before anything is spent.
 export function Start({ topic, onDraft, onPrepared, onDirect, onBack }: {
   topic: string; onDraft: (d: Draft) => void; onPrepared: (p: Prepared) => void; onDirect: (seed: string) => void; onBack: (text?: string, note?: string) => void;
 }) {
@@ -19,7 +19,6 @@ export function Start({ topic, onDraft, onPrepared, onDirect, onBack }: {
   const [busy, setBusy] = useState<"" | "thinking" | "writing">("thinking");
   const [note, setNote] = useState("");
   const run = useRef(0); // ignore answers that arrive after starting over
-  const mounted = useRef(false);
   const input = useRef<HTMLInputElement>(null);
   const drafting = useRef(false); // whether the last attempt was the final "prepare" call
 
@@ -29,25 +28,17 @@ export function Start({ topic, onDraft, onPrepared, onDirect, onBack }: {
     setArea(a); setTurns(ts); setText(""); setNote(""); setAsk(null);
     setBusy(done ? "writing" : "thinking"); onDraft({ crumbs, writing: done });
     try {
-      if (done) {
-        const prepared = await prepare(a, ts);
-        if (mounted.current && me === run.current) onPrepared(prepared);
-      } else {
-        const next = await narrow(a, ts);
-        if (mounted.current && me === run.current) { setAsk(next); setBusy(""); }
-      }
+      if (done) { const p = await prepare(a, ts); if (me === run.current) onPrepared(p); }
+      else { const next = await narrow(a, ts); if (me === run.current) { setAsk(next); setBusy(""); } }
     } catch (e) {
-      if (!mounted.current || me !== run.current) return;
+      if (me !== run.current) return;
+      if (!ts.length && !done) return onBack(a, (e as Error).message);
       setBusy(""); setNote((e as Error).message);
       onDraft({ crumbs, writing: false });
     }
   };
   const asked = useRef(false);
-  useEffect(() => {
-    mounted.current = true;
-    if (!asked.current) { asked.current = true; void step(topic, []); }
-    return () => { mounted.current = false; };
-  }, []);
+  useEffect(() => { if (!asked.current) { asked.current = true; step(topic, []); } }, []);
   const restart = () => { run.current++; onBack(); };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -63,8 +54,7 @@ export function Start({ topic, onDraft, onPrepared, onDirect, onBack }: {
       {busy && <span className="digging running"><span className="burrow"><Rabbit /></span></span>}
       <div aria-live="polite">
         {busy === "thinking" && <h1 className="wait">Finding the interesting edges</h1>}
-        {busy === "writing" && <><h1 className="wait">Drafting your request</h1><p className="lede">You can edit the question, scope and spending limit before launching the lab.</p></>}
-        {!ask && !busy && <h1>Keep digging into your topic</h1>}
+        {busy === "writing" && <><h1 className="wait">Drafting your request</h1><p className="lede">Turning your answers into a question, a scope and limits you can edit. Nothing is spent yet.</p></>}
         {ask && <><p className="optional">Optional question {turns.length + 1} of {ROUNDS}</p><h1>{ask.question}</h1></>}
       </div>
       {ask && <>
@@ -74,11 +64,8 @@ export function Start({ topic, onDraft, onPrepared, onDirect, onBack }: {
         </form>
         <button className="quiet skip" onClick={() => step(area, turns, true)}>Skip the questions and draft the request</button>
       </>}
+      {!ask && !busy && <div className="retry"><button className="new" onClick={() => step(area, turns, drafting.current)}>Try again</button><button className="quiet" onClick={() => onDirect(seed)}>Write the request myself</button></div>}
       <p className="note" role="status">{note}</p>
-      {!ask && <div className="retry">
-        {!busy && <button className="new" onClick={() => step(area, turns, drafting.current)}>Try again</button>}
-        <button className="quiet" onClick={() => { run.current++; onDirect(seed); }}>Write the request myself</button>
-      </div>}
       <button className="quiet" onClick={restart}>Start over</button>
     </div>
   );

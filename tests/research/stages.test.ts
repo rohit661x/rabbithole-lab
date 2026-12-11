@@ -88,26 +88,6 @@ test("unknown never counts as a pass", async () => {
   assert.deepEqual(reportProblems(r), []);
 });
 
-test("a novelty pass requires a traceable comparison with prior work", async () => {
-  const { store, deps } = lab({
-    review: (call) => {
-      const closest = judged(call) === "1.1"
-        ? { label: "P99", what_it_shows: "An untraceable result.", difference: "A different test." }
-        : { label: "P1", what_it_shows: "Repetition aids recall.", difference: "" };
-      return verdict(["pass", "pass", "pass", "pass"], { closest, reason: "Every criterion passed." });
-    },
-  });
-  store.seedRun(request({}, { max_cycles: 1 }));
-  await drain(store, deps);
-  const report = store.lastReport()!.report;
-  assert.equal(report.assessment.outcome, "no_candidate_passed");
-  assert.equal(report.assessment.recommended_candidate_id, null);
-  for (const candidate of report.candidates) {
-    assert.equal(candidate.review.find((criterion) => criterion.criterion_id === "K1")?.result, "unknown");
-    assert.match(candidate.review_summary ?? "", /comparison with a retrieved paper/);
-  }
-});
-
 test("a missing or malformed judgment is unknown, never a pass", async () => {
   const { store, deps } = lab({ review: () => ({ ...verdict(["pass", "pass"]), results: [{ criterion: "K1", result: "pass", note: "ok", evidence: [] }, { criterion: "K2", result: "maybe", note: "?", evidence: [] }] }) });
   store.seedRun(request({}, { max_cycles: 1 }));

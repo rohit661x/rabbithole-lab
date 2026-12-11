@@ -34,8 +34,6 @@ async function migrated(): Promise<PGlite> {
   await pg.exec("create role anon nologin; create role authenticated nologin; create role service_role nologin;");
   await pg.exec(SCHEMA_SQL);
   await pg.exec(FUNCTIONS_SQL);
-  await pg.exec(migration("20261211000300_forward_evaluation.sql"));
-  await pg.exec(migration("20261211000400_step_ledger.sql"));
   return pg;
 }
 

@@ -1,6 +1,6 @@
 # Rabbithole
 
-**Start with a topic.** Rabbithole helps you turn a curiosity into a question, edit its scope and set a spending cap. Launch the lab to search scholarly abstracts, propose rival hypotheses and review them against fixed criteria. Each candidate's report puts the closest retrieved work, the proposed contribution and the next test together. A pass records an AI review of the evidence inspected. The experiment is still yours to run.
+**Give your agent a research lab.** You send a research question. Rabbithole runs a bounded investigation in the background: it reads real scholarly abstracts, proposes rival hypotheses, reviews each one against fixed criteria and a prior-work search, revises its strategy when they all fail, and returns an evidence report with a proposed next test. A hypothesis that passes has cleared AI review against the papers it found. It is not proven, globally novel or experimentally verified.
 
 **Status: capped alpha.** You can use it on the website, over HTTP, from the TypeScript SDK, or from an MCP host. Costs are estimates and every run has a hard spending cap. See [`docs/api.md`](docs/api.md).
 
@@ -28,12 +28,6 @@ Create an API key on the website under **Connect your agent**. The four MCP tool
 6. **Assemble.** A deterministic report (`report.v1`) with sources, evidence links, every candidate and its review, the strategy history, coverage and standard limitations. It is checked for integrity before it is published.
 
 A run also stops on its cost cap, search cap, deadline, cancellation, a clarification it needs, or a refusal. It always says which, and it still publishes what it has.
-
-### Following up on an idea
-
-Open **Step costs and changes** on a private run to see which papers each research step added, which candidates it affected and how much it cost. Pending reservations appear separately. The ledger starts at launch.
-
-The request card includes an optional six-month follow-up, off by default. For enrolled runs, the service fingerprints the request and final report and records candidate-level actions such as opening a test plan or marking an idea as worth pursuing. Reports stay private. The historical evaluation has a separate offline replay and a worked positive control. Its results are documented in [the evaluation guide](docs/evaluation.md#historical-replay-prototype).
 
 ## How it is built
 

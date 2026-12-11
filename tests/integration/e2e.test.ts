@@ -59,12 +59,12 @@ async function world(review: (claim: string) => ReturnType<typeof verdict>) {
 test("a run started over HTTP adapts once, passes in cycle 2, and returns a publishable report", async () => {
   // Cycle 1: every idea fails K1. Cycle 2: idea 2.2 passes everything.
   const w = await world((claim) => verdict(claim === "2.2" ? ["pass", "pass", "pass", "pass"] : ["fail", "pass", "pass", "pass"]));
-  const a = await w.call("POST", "/v1/runs", { question: QUESTION, forward_evaluation_opt_in: true, budget: { max_cost_usd: "2.00", max_cycles: 2 } });
+  const a = await w.call("POST", "/v1/runs", { question: QUESTION, budget: { max_cost_usd: "2.00", max_cycles: 2 } });
   assert.equal(a.status, 202, JSON.stringify(a.body));
   const id = a.body.run_id;
 
   // The same request with the same key returns the same run.
-  const again = await w.call("POST", "/v1/runs", { question: QUESTION, forward_evaluation_opt_in: true, budget: { max_cost_usd: "2.00", max_cycles: 2 } });
+  const again = await w.call("POST", "/v1/runs", { question: QUESTION, budget: { max_cost_usd: "2.00", max_cycles: 2 } });
   assert.equal(again.body.run_id, id);
   assert.equal(again.body.created, false);
 
@@ -91,12 +91,6 @@ test("a run started over HTTP adapts once, passes in cycle 2, and returns a publ
   assert.equal(report.strategy_history.length, 2);
   assert.equal(report.review_contract.criteria[0].id, "K1");
 
-  assert.equal(run.body.forward_evaluation_opt_in, true);
-  const action = { candidate_id: report.assessment.recommended_candidate_id, action: "pursuing" };
-  const saved = await w.call("POST", `/v1/runs/${id}/adoption`, action);
-  assert.equal(saved.status, 200);
-  assert.deepEqual((await w.call("GET", `/v1/runs/${id}/adoption`)).body.signals, [saved.body]);
-
   const md = await w.call("GET", `/v1/runs/${id}/result?format=markdown`);
   assert.match(md.body, /Proposed test \(not run\)/);
 
@@ -108,20 +102,6 @@ test("a run started over HTTP adapts once, passes in cycle 2, and returns a publ
   // Usage was reserved and settled for every model call.
   assert.equal(run.body.usage.model_calls, w.model.calls.length);
   assert.equal(run.body.usage.reconciliation, "settled");
-
-  const ledger = await w.call("GET", `/v1/runs/${id}/ledger`);
-  assert.equal(ledger.status, 200);
-  const steps = (ledger.body as import("../../packages/contracts/src/index.ts").RunLedger).steps;
-  const reviewed = steps.find((s) => s.key === "c2-review-C2.2")!;
-  assert.deepEqual(reviewed.candidate_ids, ["C2.2"]);
-  assert.equal(reviewed.changes.review_status, "passed_checks");
-  assert.deepEqual(reviewed.changes.checks?.map((c) => c.result), ["pass", "pass", "pass", "pass"]);
-  assert.ok(reviewed.searches.every((s) => s.query.length > 0));
-  assert.ok(steps.some((s) => s.kind === "explore" && s.sources_added.length));
-  assert.equal(steps.find((s) => s.kind === "adapt")?.changes.strategy_version, 2);
-  assert.equal(steps.find((s) => s.kind === "assemble")?.changes.published_revision, 1);
-  assert.equal(steps.flatMap((s) => s.charges).filter((c) => c.kind === "model" && c.state === "settled").length, w.model.calls.length);
-  assert.equal((await w.call("GET", `/v1/runs/${id}/ledger`, undefined, OTHER)).status, 404);
 
   // Another workspace cannot see any of it.
   for (const path of [`/v1/runs/${id}`, `/v1/runs/${id}/result`, `/v1/runs/${id}/events`]) assert.equal((await w.call("GET", path, undefined, OTHER)).status, 404);

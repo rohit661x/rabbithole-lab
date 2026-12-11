@@ -3,9 +3,6 @@
 // Each function is scoped by the caller's verified workspace and returns a typed outcome instead
 // of throwing for anything the caller caused. Store failures do throw; the router maps them to 500.
 import {
-  ADOPTION_ACTIONS,
-  type AdoptionAction,
-  type AdoptionSignal,
   type AcceptResponse,
   type ApiError,
   apiError,
@@ -15,7 +12,6 @@ import {
   isTerminal,
   type Report,
   requestHash,
-  type RunLedger,
   type RunList,
   type RunView,
   type UsageSnapshot,
@@ -123,25 +119,6 @@ export async function createRun(ctx: Ctx, body: unknown, idempotencyKey: string 
   }
 }
 
-export async function getAdoption(ctx: Ctx, run_id: string): Promise<Out<{ signals: AdoptionSignal[] }>> {
-  if (!UUID_RE.test(run_id)) return err(badRunId());
-  const signals = await ctx.deps.store.listAdoption(ctx.workspace_id, run_id);
-  return signals === null ? err(apiError("not_found", "No enrolled run found in your workspace.")) : ok({ signals });
-}
-
-export async function recordAdoption(ctx: Ctx, run_id: string, body: unknown): Promise<Out<AdoptionSignal>> {
-  if (!UUID_RE.test(run_id)) return err(badRunId());
-  if (!body || typeof body !== "object" || Array.isArray(body)) return err(apiError("invalid_request", "Expected an object with candidate_id and action."));
-  const data = body as Record<string, unknown>;
-  if (Object.keys(data).some(k => !["candidate_id", "action"].includes(k)) ||
-      typeof data.candidate_id !== "string" || !data.candidate_id.trim() || data.candidate_id.length > 100 ||
-      !ADOPTION_ACTIONS.includes(data.action as AdoptionAction)) {
-    return err(apiError("invalid_request", "Expected a candidate_id and an action: " + ADOPTION_ACTIONS.join(", ") + "."));
-  }
-  const signal = await ctx.deps.store.recordAdoption(ctx.workspace_id, run_id, data.candidate_id, data.action as AdoptionAction);
-  return signal ? ok(signal) : err(apiError("not_found", "No enrolled, frozen candidate found in your workspace."));
-}
-
 export async function getRunView(ctx: Ctx, run_id: string): Promise<Out<RunView>> {
   if (!UUID_RE.test(run_id)) return err(badRunId());
   const row = await ctx.deps.store.getRun(ctx.workspace_id, run_id);
@@ -180,12 +157,6 @@ export async function listRuns(ctx: Ctx, limit: number, cursor: string | null): 
   const rows = await ctx.deps.store.listRuns(ctx.workspace_id, { limit: limit + 1, before: cursor });
   const page = rows.slice(0, limit);
   return ok({ runs: page.map(toListItem), next_cursor: rows.length > limit && page.length ? page[page.length - 1].id : null });
-}
-
-export async function getLedger(ctx: Ctx, run_id: string): Promise<Out<RunLedger>> {
-  if (!UUID_RE.test(run_id)) return err(badRunId());
-  const ledger = await ctx.deps.store.getLedger(ctx.workspace_id, run_id);
-  return ledger ? ok(ledger) : err(notFound());
 }
 
 export async function listEvents(ctx: Ctx, run_id: string, after: number, limit: number): Promise<Out<EventPage>> {
