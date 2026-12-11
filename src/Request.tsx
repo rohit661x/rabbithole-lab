@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { LIMITS, SOURCES } from "../packages/contracts/src/index.ts";
+import { LIMITS, type NormalizedRequest, SOURCES } from "../packages/contracts/src/index.ts";
 import { api, ApiFailure } from "./api";
 import { addPhrase, CAPS, type Card, checkCard, CYCLES, money, SOURCE_LABEL, willWont } from "./runlogic";
 
@@ -21,18 +21,69 @@ function Phrases({ id, label, hint, items, other, onChange }: { id: string; labe
   );
 }
 
-// The request card: everything the run will be held to, editable before anything is spent.
+type Preview =
+  | { status: "idle" | "pending" }
+  | { status: "ready"; request: NormalizedRequest }
+  | { status: "error"; messages: string[] };
+
+function ConfirmedScope({ request }: { request: NormalizedRequest }) {
+  const { constraints, budget } = request;
+  return (
+    <dl className="confirmed-scope">
+      <div><dt>Question</dt><dd>{request.question}</dd></div>
+      <div><dt>In scope</dt><dd>{constraints.in_scope.join(" · ") || "As described in the question"}</dd></div>
+      <div><dt>Out of scope</dt><dd>{constraints.out_of_scope.join(" · ") || "No exclusions specified"}</dd></div>
+      <div><dt>Sources</dt><dd>{constraints.allowed_sources.map((s) => SOURCE_LABEL[s]).join(", ")}{constraints.include_datasets && " · Open dataset search included"}</dd></div>
+      <div><dt>Limits</dt><dd>{money(budget.max_cost_usd)} maximum · Up to {budget.max_cycles} {budget.max_cycles === 1 ? "cycle" : "cycles"}</dd></div>
+    </dl>
+  );
+}
+
+// The request card: everything the run will be held to, editable before launch.
 export function RequestCard({ initial, labName, onStarted }: { initial: Card; labName?: string; onStarted: (runId: string) => void }) {
   const [card, setCard] = useState(initial);
   const [key, setKey] = useState(() => crypto.randomUUID()); // one per card, reused on retry so a retry cannot start a second run
   const [problems, setProblems] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<ApiFailure | null>(null);
+  const [preview, setPreview] = useState<Preview>({ status: "idle" });
+  const previewAttempt = useRef<AbortController | null>(null);
   const question = useRef<HTMLTextAreaElement>(null);
-  const set = <K extends keyof Card>(k: K, v: Card[K]) => { setCard((c) => ({ ...c, [k]: v })); setProblems([]); };
-  useEffect(() => { if (!initial.question) question.current?.focus(); }, []);
+  const clearPreview = () => {
+    previewAttempt.current?.abort();
+    previewAttempt.current = null;
+    setPreview({ status: "idle" });
+  };
+  const set = <K extends keyof Card>(k: K, v: Card[K]) => {
+    clearPreview();
+    setCard((c) => ({ ...c, [k]: v }));
+    setProblems([]);
+  };
+  useEffect(() => {
+    if (!initial.question) question.current?.focus();
+    return () => previewAttempt.current?.abort();
+  }, []);
+
+  const checkPreview = async () => {
+    const checked = checkCard(card);
+    if (!checked.ok) { setPreview({ status: "error", messages: checked.problems }); return; }
+    previewAttempt.current?.abort();
+    const attempt = new AbortController();
+    previewAttempt.current = attempt;
+    setPreview({ status: "pending" });
+    try {
+      const { request } = await api.previewRequest(checked.request, attempt.signal);
+      if (!attempt.signal.aborted) setPreview({ status: "ready", request });
+    } catch (error) {
+      if (attempt.signal.aborted) return;
+      const details = error instanceof ApiFailure ? error.details.problems : undefined;
+      const messages = Array.isArray(details) ? details.filter((item): item is string => typeof item === "string") : [];
+      setPreview({ status: "error", messages: messages.length ? messages : [error instanceof Error ? error.message : "Could not check this request. Try again."] });
+    }
+  };
 
   const start = async () => {
+    clearPreview();
     const v = checkCard(card);
     if (!v.ok) { setProblems(v.problems); return; }
     setBusy(true); setFailure(null); setProblems([]);
@@ -89,6 +140,17 @@ export function RequestCard({ initial, labName, onStarted }: { initial: Card; la
       <label className="switch"><input type="checkbox" checked={card.include_datasets} onChange={(e) => set("include_datasets", e.target.checked)} /><span>Look for open datasets a test could use</span></label>
 
       <div className="willwont"><p><b>What it will do.</b> {will}</p><p><b>What it won't.</b> {wont}</p></div>
+
+      <section className="request-preview" aria-label="Request preview">
+        <button type="button" className="preview-action" onClick={checkPreview} disabled={busy || preview.status === "pending"}>
+          {preview.status === "error" ? "Retry preview" : "Preview request"}
+        </button>
+        <p className="hint" role="status">
+          {preview.status === "pending" ? "Checking your request…" : preview.status === "ready" ? "Rabbithole confirmed these settings. You can edit them before starting." : "Check the scope and limits for free before starting your run."}
+        </p>
+        {preview.status === "ready" && <ConfirmedScope request={preview.request} />}
+        {preview.status === "error" && <ul className="problems" role="alert">{preview.messages.map((message) => <li key={message}>{message}</li>)}</ul>}
+      </section>
 
       {problems.length > 0 && <ul className="problems" role="alert">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}
       {failure && <div className="problems" role="alert">
