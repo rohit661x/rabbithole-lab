@@ -121,6 +121,16 @@ export const OPENAPI = {
         responses: { "200": { description: "The run", content: jsonBody(ref("RunView")) }, ...E400, ...E401, ...E404 },
       },
     },
+    "/v1/runs/{run_id}/telemetry": {
+      get: {
+        tags: ["runs"],
+        operationId: "getRunTelemetry",
+        summary: "Read a private run's operational measurements",
+        description: "Current run-level recorded usage, the first 200 events summarized, and counts from the available terminal report. This read does not start research.",
+        parameters: [runIdParam],
+        responses: { "200": { description: "Recorded operational measurements", content: jsonBody(ref("RunTelemetry")) }, ...E400, ...E401, ...E404 },
+      },
+    },
     "/v1/runs/{run_id}/result": {
       get: {
         tags: ["runs"],
@@ -316,6 +326,34 @@ export const OPENAPI = {
           "created_at", "started_at", "finished_at", "deadline_at", "limits", "usage", "summary", "poll_after_seconds", "links",
         ],
       ),
+      RunTelemetry: obj({
+        schema_version: { const: "telemetry.v1" },
+        run_id: { type: "string", format: "uuid" },
+        status: en(EXECUTION_STATUSES),
+        phase: en(PHASES),
+        cycle: int,
+        research_outcome: nullable(en(RESEARCH_OUTCOMES)),
+        stop_reason: nullable(en(STOP_REASONS)),
+        report_completeness: en(COMPLETENESS),
+        created_at: { type: "string", format: "date-time" },
+        started_at: nullable({ type: "string", format: "date-time" }),
+        finished_at: nullable({ type: "string", format: "date-time" }),
+        current_usage: obj({
+          settled_cost_usd: { type: "string", description: "Recorded settled cost in USD, to six decimal places." },
+          reserved_cost_usd: { type: "string", description: "Separate outstanding reservation amount in USD, to six decimal places." },
+          cap_usd: str, reconciliation: en(["settled", "pending"]),
+          input_tokens: int, output_tokens: int, model_calls: int, searches: int,
+        }),
+        event_window: obj({
+          limit: int, included: int, truncated: { type: "boolean" },
+          last_included_cursor: nullable(int), last_included_at: nullable({ type: "string", format: "date-time" }),
+          retries: int, job_failures: int, completed_reviews: int, strategy_revisions: int,
+        }),
+        published_report: nullable(obj({
+          revision: int, generated_at: { type: "string", format: "date-time" },
+          candidates: int, passed_checks: int, rejected: int, unassessed: int, sources_inspected: int,
+        })),
+      }),
       RunResult: obj({ report: ref("Report"), current_usage: usage }),
       Report: {
         type: "object",

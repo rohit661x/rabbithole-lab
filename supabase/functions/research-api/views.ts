@@ -8,6 +8,9 @@ import {
   fromMicros,
   isTerminal,
   PRICE_VERSION,
+  type Report,
+  type RunEvent,
+  type RunTelemetry,
   type RunListItem,
   type RunView,
   type UsageSnapshot,
@@ -105,5 +108,57 @@ export function toListItem(row: RunRow): RunListItem {
     client: row.client,
     created_at: row.created_at,
     finished_at: row.finished_at,
+  };
+}
+
+export const TELEMETRY_EVENT_LIMIT = 200;
+
+export function toRunTelemetry(row: RunRow, events: RunEvent[], report: Report | null): RunTelemetry {
+  const prefix = events.slice(0, TELEMETRY_EVENT_LIMIT);
+  const last = prefix.at(-1);
+  const count = (type: RunEvent["type"]) => prefix.filter((e) => e.type === type).length;
+  const usage = row.usage;
+  return {
+    schema_version: "telemetry.v1",
+    run_id: row.id,
+    status: row.status,
+    phase: row.phase,
+    cycle: row.cycle,
+    research_outcome: row.research_outcome,
+    stop_reason: row.stop_reason,
+    report_completeness: row.report_completeness,
+    created_at: row.created_at,
+    started_at: row.started_at,
+    finished_at: row.finished_at,
+    current_usage: {
+      settled_cost_usd: (usage.settled_micros / 1_000_000).toFixed(6),
+      reserved_cost_usd: (usage.reserved_micros / 1_000_000).toFixed(6),
+      cap_usd: row.limits.max_cost_usd,
+      reconciliation: usage.pending ? "pending" : "settled",
+      input_tokens: usage.input_tokens,
+      output_tokens: usage.output_tokens,
+      model_calls: usage.model_calls,
+      searches: usage.searches,
+    },
+    event_window: {
+      limit: TELEMETRY_EVENT_LIMIT,
+      included: prefix.length,
+      truncated: events.length > TELEMETRY_EVENT_LIMIT,
+      last_included_cursor: last?.id ?? null,
+      last_included_at: last?.at ?? null,
+      retries: count("job.retry"),
+      job_failures: count("job.failed"),
+      completed_reviews: count("review.done"),
+      strategy_revisions: count("strategy.revised"),
+    },
+    published_report: report && {
+      revision: report.revision,
+      generated_at: report.generated_at,
+      candidates: report.candidates.length,
+      passed_checks: report.candidates.filter((c) => c.status === "passed_checks").length,
+      rejected: report.candidates.filter((c) => c.status === "rejected").length,
+      unassessed: report.candidates.filter((c) => c.status === "unassessed").length,
+      sources_inspected: report.coverage.sources_inspected,
+    },
   };
 }

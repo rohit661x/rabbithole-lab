@@ -242,3 +242,15 @@ test("a preview retries only the preview endpoint and sends no idempotency key",
     assert.deepEqual(attempt.body, { question: QUESTION });
   }
 });
+
+test("telemetry reads an existing run with its credential", async () => {
+  const { fetch, seen } = scripted([ok({ run_id: RUN, published_report: null })]);
+  const result = await client(fetch).runs.telemetry(RUN);
+  assert.equal(result.run_id, RUN);
+  assert.equal(result.published_report, null);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].method, "GET");
+  assert.equal(seen[0].url, `https://api.test/v1/runs/${RUN}/telemetry`);
+  assert.equal(seen[0].headers.authorization, "Bearer rh_live_test");
+  assert.equal(seen[0].body, undefined);
+});
