@@ -40,7 +40,20 @@ Keep a named release tag for every verified production checkpoint. To undo a rel
 
 Check error recovery with network interruptions, the SDK and both MCP transports against the same request, and the current private-workspace authorization behavior. Distinguish fixture evidence, hosted no-launch verification, and historical paid-run evidence in any release report. The evaluation design and longer-term research quality benchmarks remain tracked separately.
 
+## Overnight checkpoints
+
+Pick the next unchecked item using the latest commits and verified results. Record the revision, command or URL, actual result and remaining limitation. A fixture or local result should say so. Retain private credentials only in the authorized test process.
+
+1. Exercise the deployed HTTP, hosted MCP and web previews against the same workspace and confirm its run list stays empty. Check the zero-spend path after revocation. Use `node scripts/prelaunch-smoke.mjs` for repeatable hosted checks.
+2. Verify the local stdio package and TypeScript SDK from clean installable artifacts. Use a disposable local service to test discovery, invalid limits, successful preview and retry behavior. Record precisely which client versions were exercised.
+3. Cross-check a complete and partial recorded report against the offline audit. Confirm traceable citations, missing baselines and unknowns. Build coverage for any additional failure exposed by the audit.
+4. Check private telemetry with updates arriving between the run and event reads. Show settled costs separately from open reservations. Add coverage for a missing report, a truncated event window, and a workspace with no access.
+5. Inspect the mobile and keyboard paths through input, preview, connector, report and export. Check disconnect/retry at the point where a user could otherwise lose work.
+6. From a clean checkout, rerun the release checks, verify the public alias against the tagged revision and rehearse restoring a release in a disposable worktree. Rehearse outside production.
+7. Publish a morning summary in the repository and reply with live links, test counts, measured gaps, actual launch count for the acceptance workspace and the release and restore tags.
+
 - [API and MCP reference](../../api.md)
 - [Offline evaluation](../../evaluation.md)
+- [Private run telemetry](../../run-telemetry.md)
 - [System architecture](../../architecture.md)
 - [Evaluation design](../specs/2026-12-11-evaluation-design.md)

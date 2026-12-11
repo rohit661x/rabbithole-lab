@@ -166,6 +166,7 @@ Retry only retryable errors, with backoff. Unknown routes are `404 not_found`; a
 | `GET /v1/runs/{id}/result?format=json` | `{ report, current_usage }`, or `format=markdown` for `text/markdown` |
 | `GET /v1/runs/{id}/report.md` | The report as Markdown |
 | `GET /v1/runs/{id}/events?after=&limit=` | `{ events, next_cursor, done }`. Pass `next_cursor` as `after`. `done` means no more events will come |
+| `GET /v1/runs/{id}/telemetry` | Workspace-scoped usage, reservations, event-window counts and report coverage. [Telemetry fields](run-telemetry.md) |
 | `POST /v1/runs/{id}/cancel` | RunView. Idempotent; a finished run is returned unchanged |
 | `POST /v1/keys` `{ "name": "laptop" }` | `201` with the raw `key` (shown once) and its `prefix` |
 | `GET /v1/keys` | `{ keys: [...] }`, never the secret |

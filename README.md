@@ -48,6 +48,15 @@ Decisions are recorded in [`docs/adr/`](docs/adr), the module map and team workf
 
 ## Develop
 
+To exercise the prototype before launching research, run the offline evidence audit and then check the hosted interfaces. Set `RABBITHOLE_API_KEY` only for the authenticated HTTP and MCP previews. The public check works without a key.
+
+```sh
+npm run --silent eval:offline
+node scripts/prelaunch-smoke.mjs
+```
+
+The frontend journeys, verification steps and version-control restore points are in the [prototype release plan](docs/superpowers/plans/2026-12-11-prototype-release.md).
+
 ```sh
 npm ci
 npm test            # contracts, execution layer on PGlite, engine with fakes, API, SDK, MCP, end to end
