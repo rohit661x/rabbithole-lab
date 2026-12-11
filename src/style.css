@@ -1,4 +1,7 @@
-:root { --paper:#f8f5ec; --card:#fffdf7; --hair:#e7e0cd; --hair-strong:#d3c9b1; --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace; --ink:#24170f; --soft:#6d5c4c; --line:#e0d8c3; --carrot:#f2601d; --carrot-ink:#a93a05; --leaf:#a9d86a; --cream:#fff6e6; --dim:#c9b29b; --deep:#170e0a; font-family:"Instrument Sans",system-ui,sans-serif; color:var(--ink); background:var(--paper); }
+:root { --paper:#f8f5ec; --card:#fffdf7; --hair:#e7e0cd; --hair-strong:#d3c9b1; --mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace; --script:"Caveat","Bradley Hand",cursive; --label:#7a6b59; --carrot-soft:#fde8dc; --carrot-on-soil:#ff9a62; --on-carrot:#2a1204; --leaf-ink:#2f4d0c; --leaf-soft:#e3f2c9; --struck:#e2573a; --struck-soft:#ffe0d6; --struck-ink:#8e2a10; --sun:#ffd166; --tan:#e6d2ba;
+  --s0:#5f3f2c; --s1:#523526; --s2:#452b1e; --s3:#382217; --s4:#2b1910; --s5:#1f120b; --s6:#140b07; --rule:#ffffff17;
+  --lift-1:0 1px 2px #24170f0f,0 18px 36px -24px #24170f3d; --lift-2:0 1px 2px #24170f0f,0 40px 80px -48px #24170f66; --t-fast:.15s; --t-med:.35s; --ease:cubic-bezier(.2,.8,.2,1);
+  --ink:#24170f; --soft:#6d5c4c; --line:#e0d8c3; --carrot:#f2601d; --carrot-ink:#a93a05; --leaf:#a9d86a; --cream:#fff6e6; --dim:#c9b29b; --deep:#170e0a; font-family:"Instrument Sans",system-ui,sans-serif; color:var(--ink); background:var(--paper); }
 * { box-sizing:border-box; margin:0; } button,textarea { font:inherit; color:inherit; } button { cursor:pointer; background:none; border:0; text-align:left; }
 :focus-visible { outline:3px solid var(--carrot); outline-offset:3px; border-radius:6px; }
 h1,h2,h3,.brand,.name { font-family:"Bricolage Grotesque",sans-serif; }

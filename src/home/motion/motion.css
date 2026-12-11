@@ -1,0 +1,11 @@
+/* Motion and its still fallbacks. The motion engineer owns this file. */
+.cross .burrow-still { position:absolute; inset:0; overflow:hidden; pointer-events:none;
+  background:
+    radial-gradient(circle,var(--hair-strong) 1.2px,transparent 1.6px) 50px 50px / 101px 101px,
+    linear-gradient(var(--hair) 1px,transparent 1px) 0 0 / 101px 101px,
+    linear-gradient(90deg,var(--hair) 1px,transparent 1px) 0 0 / 101px 101px;
+  -webkit-mask-image:radial-gradient(ellipse 46% 62% at 50% 46%,transparent 0 72%,#000 100%); mask-image:radial-gradient(ellipse 46% 62% at 50% 46%,transparent 0 72%,#000 100%); }
+.cross .spark { position:absolute; width:45px; height:45px; margin:-22px; border-radius:50%; background:var(--paper); border:1px solid var(--hair); } .cross .spark::after { content:""; position:absolute; inset:15px; background:var(--carrot); clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%); }
+.cross .spark.a { left:202px; top:101px; } .cross .spark.b { right:calc(100% - 1010px - 1px); top:101px; left:auto; margin-right:-22px; }
+@media (max-width:1279px) { .cross .spark { display:none; } }
+@media (max-width:600px) { .cross .burrow-still { -webkit-mask-image:linear-gradient(#000,transparent 120px); mask-image:linear-gradient(#000,transparent 120px); } }

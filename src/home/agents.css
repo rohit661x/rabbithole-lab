@@ -1,0 +1,10 @@
+/* The agents section. Starts with the panel styles the working connect flow already relies on. Its engineer owns this file. */
+.cross #agents .agents { max-width:none; margin:8px 0 0; border-radius:20px; border:1px solid #5a3d2b; background:linear-gradient(#2f1d13,#22140d); box-shadow:0 40px 80px -48px #24170f99; }
+.cross .agents { position:relative; display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:clamp(24px,4vw,56px); align-items:center; padding:clamp(24px,3.4vw,48px); color:var(--cream); font-size:16.5px; line-height:1.5; }
+.cross .agents h2 { margin:0 0 12px; font-size:clamp(30px,3vw,40px); } .cross .agents p { color:var(--tan); max-width:56ch; } .cross .agents .fine { font-size:14.5px; margin-top:12px; }
+.cross .soon { display:inline-block; background:#ffd166; color:#2b1b05!important; font-weight:700; font-size:14px; border-radius:999px; padding:3px 12px; }
+.cross .follow { display:inline-block; margin-top:18px; color:var(--cream); font-weight:600; text-decoration-color:#ffb48e; text-underline-offset:4px; }
+.cross .tools-planned { list-style:none; padding:0; margin:0; display:grid; gap:8px; }
+.cross .tools-planned li { display:grid; gap:2px; padding:12px 16px; border-radius:12px; border:1px dashed #94705a; background:#1f140e; }
+.cross .tools-planned code { font:500 13.5px/1.4 var(--mono); color:#ffd166; overflow-wrap:anywhere; } .cross .tools-planned span { font-size:14px; color:var(--tan); }
+@media (max-width:820px) { .cross .agents { grid-template-columns:1fr; } }
