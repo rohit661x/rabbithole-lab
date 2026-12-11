@@ -22,6 +22,7 @@ export type Card = {
   max_cost_usd: string;
   max_cycles: number;
   include_datasets: boolean;
+  forward_evaluation_opt_in: boolean;
   origin: "guided" | "direct";
 };
 
@@ -31,7 +32,7 @@ export type Prepared = { request: { question: string; context?: string | null; c
 export const newCard = (init: Partial<Card> = {}): Card => ({
   question: "", context: "", in_scope: [], out_of_scope: [], sources: [...SOURCES],
   max_cost_usd: CAPS.includes(LIMITS.max_cost_usd.default) ? LIMITS.max_cost_usd.default : CAPS[0],
-  max_cycles: LIMITS.max_cycles.default, include_datasets: false, origin: "direct", ...init,
+  max_cycles: LIMITS.max_cycles.default, include_datasets: false, forward_evaluation_opt_in: false, origin: "direct", ...init,
 });
 
 export const cardFromPrepared = (p: Prepared): Card => newCard({
@@ -69,6 +70,7 @@ export function cardToRequest(c: Card): ResearchRequest {
     budget: { max_cost_usd: c.max_cost_usd, max_cycles: c.max_cycles },
     metadata: { origin: c.origin },
   };
+  if (c.forward_evaluation_opt_in) req.forward_evaluation_opt_in = true;
   if (c.context.trim()) req.context = c.context.trim();
   return req;
 }
@@ -103,7 +105,7 @@ export function willWont(c: Card): { will: string; wont: string } {
   const cycles = c.max_cycles === 1 ? "one cycle" : `up to ${c.max_cycles} cycles`;
   return {
     will: `It will search ${sources} for titles and abstracts, propose competing hypotheses, try to knock each one down against fixed review criteria, and propose a test, over ${cycles}${c.include_datasets ? ", and look for open datasets a test could use" : ""}. It stops at an estimated ${money(c.max_cost_usd)}.`,
-    wont: "It won't read full texts, run experiments or show the run to anyone else. A candidate that passes has cleared AI review checks against the abstracts found, nothing more.",
+    wont: "It won't read full texts, run experiments or publish your run. A candidate that passes has cleared AI review checks against the abstracts found, nothing more.",
   };
 }
 
@@ -230,6 +232,30 @@ export const CANDIDATE_STATUS: Record<Candidate["status"], string> = {
 /** The candidate the report recommends, or failing that the first that passed. */
 export const focusCandidate = (r: Report) =>
   r.candidates.find((c) => c.id === r.assessment.recommended_candidate_id) ?? r.candidates.find((c) => c.status === "passed_checks") ?? null;
+
+/** A portable note for one candidate, with evidence and the proposed experiment kept together. */
+export function candidateNote(candidate: Candidate, report: Report): string {
+  const prior = candidate.prior_work;
+  const source = report.sources.find((entry) => entry.id === prior?.closest_source_id);
+  const test = candidate.proposed_test;
+  const lines = [
+    report.question.original,
+    `${candidate.name} (${candidate.id}) · ${CANDIDATE_STATUS[candidate.status]}`,
+    candidate.hypothesis,
+    source ? `Closest source: ${source.title} — ${source.url}` : "No closest source was linked.",
+    source && source.access !== "metadata" && prior?.what_it_shows ? prior.what_it_shows : "",
+    source && prior?.difference ? `Proposed difference: ${prior.difference}` : "",
+    test ? `Proposed test: ${test.summary}` : "No experiment was proposed.",
+    test?.setup,
+    test?.baseline && `Baseline: ${test.baseline}`,
+    test?.measurements.length && `Measurements: ${test.measurements.join("; ")}`,
+    test?.confounds.length && `Possible confounds: ${test.confounds.join("; ")}`,
+    test?.falsification && `Evidence against the prediction: ${test.falsification}`,
+    test?.missing.length && `Unspecified: ${test.missing.join("; ")}`,
+    ...report.limitations,
+  ];
+  return lines.filter(Boolean).join("\n\n");
+}
 
 /** What is still unresolved about the focus candidate, plus the question's own assumptions. */
 export function uncertainty(r: Report): string[] {

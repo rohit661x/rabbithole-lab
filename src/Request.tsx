@@ -88,6 +88,15 @@ export function RequestCard({ initial, labName, onStarted }: { initial: Card; la
 
       <label className="switch"><input type="checkbox" checked={card.include_datasets} onChange={(e) => set("include_datasets", e.target.checked)} /><span>Look for open datasets a test could use</span></label>
 
+      <fieldset className="evaluation-choice">
+        <legend>Optional research follow-up</legend>
+        <label className="switch">
+          <input type="checkbox" checked={card.forward_evaluation_opt_in} onChange={(e) => set("forward_evaluation_opt_in", e.target.checked)} aria-describedby="rq-follow-up" />
+          <span>Include this launch in Rabbithole’s research evaluation</span>
+        </label>
+        <p className="hint" id="rq-follow-up">Let Rabbithole keep these proposals for comparison with papers made public in the next six months. We’ll also record which ideas you copy or export, which test plans you open, and which ideas you mark as pursuing. Your report stays private.</p>
+      </fieldset>
+
       <div className="willwont"><p><b>What it will do.</b> {will}</p><p><b>What it won't.</b> {wont}</p></div>
 
       {problems.length > 0 && <ul className="problems" role="alert">{problems.map((p) => <li key={p}>{p}</li>)}</ul>}

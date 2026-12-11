@@ -3,6 +3,8 @@
 // for tests. Every worker write carries a Fence: if the job was re-leased to a newer attempt,
 // or the run is no longer active, the write is refused and the stale worker must stop.
 import type {
+  AdoptionAction,
+  AdoptionSignal,
   EffectiveLimits,
   ExecutionStatus,
   NormalizedRequest,
@@ -10,6 +12,7 @@ import type {
   Report,
   ReportCompleteness,
   ResearchOutcome,
+  RunLedger,
   RunEvent,
   EventType,
   SourceId,
@@ -157,7 +160,10 @@ export interface RunStore {
   createRun(input: { workspace_id: string; idempotency_key: string | null; request: NormalizedRequest; request_hash: string; client: string }): Promise<CreateRunResult>;
   getRun(workspace_id: string, run_id: string): Promise<RunRow | null>;
   listRuns(workspace_id: string, opts: { limit: number; before?: string | null }): Promise<RunRow[]>;
+  listAdoption(workspace_id: string, run_id: string): Promise<AdoptionSignal[] | null>;
+  recordAdoption(workspace_id: string, run_id: string, candidate_id: string, action: AdoptionAction): Promise<AdoptionSignal | null>;
   getReport(workspace_id: string, run_id: string): Promise<Report | null>;
+  getLedger(workspace_id: string, run_id: string): Promise<RunLedger | null>;
   events(workspace_id: string, run_id: string, after: number, limit: number): Promise<RunEvent[]>;
   /** Atomic and idempotent. Returns the run after the request (terminal runs are returned unchanged). */
   requestCancel(workspace_id: string, run_id: string): Promise<RunRow | null>;

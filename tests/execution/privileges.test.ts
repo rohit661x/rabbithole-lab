@@ -26,7 +26,7 @@ test("service_role can call every rh_* function", async () => {
   const { ws, run_id } = await withRun(db);
   const fns = await db.sql<{ f: string }>(
     "select p.oid::regprocedure::text as f from pg_proc p join pg_namespace n on n.oid = p.pronamespace where n.nspname = 'public' and p.proname like 'rh\\_%'");
-  assert.equal(fns.length, 27);
+  assert.equal(fns.length, 30);
   for (const { f } of fns) {
     const [r] = await db.sql<{ ok: boolean }>("select has_function_privilege('service_role', $1, 'execute') as ok", [f]);
     assert.equal(r.ok, true, f);

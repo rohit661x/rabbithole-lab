@@ -1,0 +1,33 @@
+{
+  "purpose": "manual_positive_control",
+  "model": "gpt-5.4-mini-2026-03-17",
+  "sessions": [
+    {
+      "id": "draft-model-control",
+      "curiosity": "Can a language model finish a sentence faster?",
+      "persona": "curious_layperson",
+      "narrowing": [],
+      "spec": "Compare training objectives for a draft model while keeping its verifier fixed.",
+      "budget_microusd": 0,
+      "arms": [
+        {
+          "name": "rabbithole",
+          "source_ids": [
+            "2211.17192"
+          ],
+          "cost_microusd": null,
+          "candidates": [
+            {
+              "id": "manual-1",
+              "cycle": 1,
+              "status": "unassessed",
+              "mechanism": "Train the draft model to maximize the expected number of consecutive tokens its greedy verifier accepts.",
+              "test": "Compare accepted sequence length against training the same draft model with a KL-divergence objective.",
+              "prediction": "Optimizing accepted length will yield longer accepted sequences."
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

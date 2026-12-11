@@ -1,0 +1,33 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { setup, BOB_KEY } from "./harness.ts";
+import { QUESTION, sampleReport } from "./fixtures.ts";
+
+test("enrollment is optional and immutable across retries; only owners can record real candidate actions", async () => {
+  const { call, store } = await setup();
+  const headers = { "Idempotency-Key": "launch" };
+  const body = { question: QUESTION, forward_evaluation_opt_in: true };
+  const { body: { run_id: id } } = await call("POST", "/v1/runs", { body, headers });
+  assert.equal((await call("POST", "/v1/runs", { headers, body: { question: QUESTION } })).status, 409);
+  const run = `/v1/runs/${id}`;
+  assert.equal((await call("GET", run)).body.forward_evaluation_opt_in, true);
+  const route = run + "/adoption";
+  const signal = { candidate_id: "C2.2", action: "pursuing" };
+  assert.equal((await call("POST", route, { body: signal })).status, 404);
+  store.finish(id, sampleReport(id));
+  const saved = await call("POST", route, { body: signal });
+  assert.equal(saved.status, 200);
+  assert.match(saved.body.recorded_at, /^\d{4}-/);
+  assert.deepEqual((await call("POST", route, { body: signal })).body, saved.body);
+  assert.deepEqual((await call("GET", route)).body, { signals: [saved.body] });
+  assert.equal((await call("GET", route, { token: BOB_KEY })).status, 404);
+  assert.equal((await call("POST", route, { body: signal, token: BOB_KEY })).status, 404);
+  assert.equal((await call("POST", route, { body: { ...signal, action: "experiment_succeeded" } })).status, 400);
+  assert.equal((await call("POST", route, { body: { ...signal, workspace_id: "other" } })).status, 400);
+  assert.equal((await call("POST", route, { body: { ...signal, candidate_id: "invented" } })).status, 404);
+  const no = (await call("POST", "/v1/runs", { body: { question: QUESTION } })).body.run_id;
+  store.finish(no, sampleReport(no));
+  assert.equal((await call("GET", `/v1/runs/${no}`)).body.forward_evaluation_opt_in, undefined);
+  assert.equal((await call("GET", `/v1/runs/${no}/adoption`)).status, 404);
+  assert.equal((await call("POST", `/v1/runs/${no}/adoption`, { body: signal })).status, 404);
+});

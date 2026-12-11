@@ -1,6 +1,7 @@
 // An in-memory RunStore with just the API-side behaviour, for router and MCP tests.
 // Worker-side methods throw: the API must never call them.
 import type { CreateRunResult, RunRow, RunStore } from "../../supabase/functions/_shared/execution/port.ts";
+import type { AdoptionAction, AdoptionSignal } from "../../packages/contracts/src/index.ts";
 import type { Report, RunEvent } from "../../packages/contracts/src/index.ts";
 
 export interface FakeKey { id: string; workspace_id: string; prefix: string; hash: string; name: string; created_at: string; last_used_at: string | null; revoked_at: string | null }
@@ -11,6 +12,7 @@ const now = () => new Date(Date.UTC(2026, 11, 10, 20, 0, seq++)).toISOString();
 
 export class FakeStore implements RunStore {
   runs = new Map<string, RunRow>();
+  signals = new Map<string, AdoptionSignal[]>();
   reports = new Map<string, Report>();
   events_ = new Map<string, RunEvent[]>();
   keys: FakeKey[] = [];
@@ -77,8 +79,26 @@ export class FakeStore implements RunStore {
       .sort((a, b) => (a.created_at < b.created_at ? 1 : -1))
       .slice(0, opts.limit);
   }
+  async listAdoption(workspace_id: string, run_id: string) {
+    if (!(await this.getRun(workspace_id, run_id))?.request.forward_evaluation_opt_in) return null;
+    return this.signals.get(run_id) ?? [];
+  }
+  async recordAdoption(workspace_id: string, run_id: string, candidate_id: string, action: AdoptionAction) {
+    const signals = await this.listAdoption(workspace_id, run_id);
+    const report = await this.getReport(workspace_id, run_id);
+    const candidate = report?.candidates.find(c => c.id === candidate_id);
+    if (!signals || !candidate || (action === "test_plan_opened" && !candidate.proposed_test)) return null;
+    const existing = signals.find(s => s.candidate_id === candidate_id && s.action === action);
+    if (existing) return existing;
+    const signal = { candidate_id, action, recorded_at: now() };
+    this.signals.set(run_id, [...signals, signal]);
+    return signal;
+  }
   async getReport(workspace_id: string, run_id: string) {
     return (await this.getRun(workspace_id, run_id)) ? this.reports.get(run_id) ?? null : null;
+  }
+  async getLedger(workspace_id: string, run_id: string) {
+    return (await this.getRun(workspace_id, run_id)) ? { run_id, steps: [] } : null;
   }
   async events(workspace_id: string, run_id: string, after: number, limit: number) {
     if (!(await this.getRun(workspace_id, run_id))) return [];
