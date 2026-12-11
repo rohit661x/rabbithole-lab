@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { type Candidate, type EventPage, isTerminal, type ProposedTest, renderReportMarkdown, type Report, type RunEvent, type RunView, type UsageSnapshot } from "../packages/contracts/src/index.ts";
 import { RabbitholeError as ApiFailure } from "../packages/sdk-typescript/src/errors.ts";
 import type { Result } from "./api";
-import { EARWORM_EXAMPLE_URL } from "./example-route";
+import { EARWORM_EXAMPLE_URL, fixturesEnabled } from "./example-route";
 import { Rabbit } from "./Rabbit";
 import {
   CANDIDATE_STATUS, candidateGroups, candidateNote, elapsed, failedSearches, focusCandidate, isActive, lastWorkingPhase, MARK, mergeEvents, money,
@@ -40,7 +40,7 @@ async function fixtureSource(id: string, sample = false): Promise<Source> {
   };
 }
 
-const wantsFixture = (id: string) => import.meta.env.DEV && id.startsWith("fixture");
+const wantsFixture = (id: string) => fixturesEnabled && id.startsWith("fixture");
 
 type Data = { run: RunView | null; report: Report | null; usage: UsageSnapshot | null; events: RunEvent[]; missing: boolean; noReport: boolean; trouble: string };
 
