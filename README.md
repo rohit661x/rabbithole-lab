@@ -16,7 +16,7 @@ Live: https://rabbithole-psi-ten.vercel.app · API base: `https://vkgwylcynvnnti
 | MCP, remote | Point your host at `<API base>/mcp` with `Authorization: Bearer rh_live_...` |
 | MCP, local | `packages/mcp-server` (`npm run build:mcp`, then `node packages/mcp-server/dist/index.js`) with `RABBITHOLE_API_KEY` set |
 
-Create an API key on the website under **Connect your agent**. The four MCP tools are `rabbithole_start_research`, `rabbithole_get_run`, `rabbithole_get_result` and `rabbithole_cancel_run`.
+Create an API key on the website under **Connect your agent**. Try `rabbithole_preview_research` to inspect the effective scope and budget without launching. The other four MCP tools are `rabbithole_start_research`, `rabbithole_get_run`, `rabbithole_get_result` and `rabbithole_cancel_run`.
 
 ## How a run works
 

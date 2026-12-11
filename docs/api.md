@@ -15,7 +15,41 @@ Base URL: `https://vkgwylcynvnntirqfdbr.supabase.co/functions/v1/research-api`. 
 
 This is a capped alpha. Costs are estimates (see Limits).
 
-## Quickstart (curl)
+## Preview a request
+
+The first authenticated request can validate a draft for free. It returns the normalized question, scope, sources, metadata and spending limits. Quota and concurrent-run capacity are evaluated only when a caller later asks to launch.
+
+```sh
+export RH=https://rabbithole-psi-ten.vercel.app/api
+# Set RABBITHOLE_API_KEY to the key from Connect your agent.
+curl --fail-with-body -sS "$RH/v1/runs/preview" \
+  -H "Authorization: Bearer $RABBITHOLE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"question":"Which transit signals help identify a new planet?","budget":{"max_cost_usd":"0.10","max_cycles":1}}'
+```
+
+A successful response is HTTP 200. The budget is an upper bound for a future launch. The preview creates no run ID, queue entry or spending reservation.
+
+```json
+{
+  "mode": "preview",
+  "request": {
+    "question": "Which transit signals help identify a new planet?",
+    "context": null,
+    "constraints": {
+      "in_scope": [], "out_of_scope": [],
+      "allowed_sources": ["arxiv", "openalex", "crossref", "pubmed"],
+      "evidence_access": "abstracts", "include_datasets": false
+    },
+    "budget": {"max_cost_usd":"0.10","max_duration_seconds":600,"max_cycles":1,"max_searches":24},
+    "metadata": {}
+  }
+}
+```
+
+For the TypeScript SDK call `await rh.runs.preview(draft)`. In an MCP host ask it to call **only** `rabbithole_preview_research`, giving it the question and flat options such as `max_cost_usd` and `max_cycles`. Both transports return the same preview object. Malformed drafts return `invalid_request` and unsupported limits return `unsupported_constraint`. Preview as often as needed. To launch intentionally, submit the original input draft through the regular create path with an idempotency key. The normalized response includes output-only defaults such as a nullable context.
+
+## Launch with curl
 
 ```sh
 export RH=https://vkgwylcynvnntirqfdbr.supabase.co/functions/v1/research-api
@@ -125,6 +159,7 @@ Retry only retryable errors, with backoff. Unknown routes are `404 not_found`; a
 
 | Method and path | Returns |
 | --- | --- |
+| `POST /v1/runs/preview` | `200 ResearchPreview` containing the normalized draft. Authenticated, safe to retry, zero research spend. |
 | `POST /v1/runs` | `202` AcceptResponse. Headers: `Idempotency-Key`, `X-Rabbithole-Client` (`api`, `sdk`, `mcp`, `web`; default `api`) |
 | `GET /v1/runs?limit=&cursor=` | Your runs, newest first. `limit` 1 to 100 (default 20). Pass `next_cursor` as `cursor` for the next page |
 | `GET /v1/runs/{id}` | RunView: status, phase, cycle, outcome, completeness, stop reason, effective limits, usage, deadline, `poll_after_seconds` (null once finished), links |
@@ -179,7 +214,7 @@ Asking for more than a limit is `422 unsupported_constraint`, never silently cap
 
 ## MCP
 
-Four tools, the same everywhere: `rabbithole_start_research`, `rabbithole_get_run`, `rabbithole_get_result` (format `summary` by default, `markdown` or `json`), `rabbithole_cancel_run`. Results carry both `structuredContent` and a text block. A report that is not ready yet is a normal result ("still running (phase X), poll again in N s"), not an error. Tool errors come back with `isError: true` and the API error code.
+Both hosted and stdio servers expose five tools. `rabbithole_preview_research` validates a draft and carries the MCP read-only annotation. The other four are `rabbithole_start_research`, `rabbithole_get_run`, `rabbithole_get_result` (format `summary` by default, `markdown` or `json`), `rabbithole_cancel_run`. Results carry both `structuredContent` and a text block. A report that is not ready yet is a normal result ("still running (phase X), poll again in N s"), not an error. Tool errors come back with `isError: true` and the API error code.
 
 ### Claude Code (hosted endpoint)
 
