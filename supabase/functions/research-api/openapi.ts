@@ -97,6 +97,21 @@ export const OPENAPI = {
         responses: { "200": { description: "A page of runs", content: jsonBody(ref("RunList")) }, ...E400, ...E401 },
       },
     },
+    "/v1/runs/preview": {
+      post: {
+        tags: ["runs"],
+        operationId: "previewRun",
+        summary: "Validate a draft research request",
+        description: "Applies the same request rules and defaults as launch. No run, job, reservation or model call is created. Capacity and quota are checked only at launch.",
+        requestBody: { required: true, content: jsonBody(ref("ResearchRequest")) },
+        responses: {
+          "200": { description: "Validated draft and effective limits", content: jsonBody(ref("ResearchPreview")) },
+          ...E400,
+          ...E401,
+          "422": errorResp("unsupported_constraint: the requested evidence, sources or limits are unavailable"),
+        },
+      },
+    },
     "/v1/runs/{run_id}": {
       get: {
         tags: ["runs"],
@@ -246,6 +261,22 @@ export const OPENAPI = {
         ["question"],
         { additionalProperties: false },
       ),
+      ResearchPreview: obj({
+        mode: { const: "preview" },
+        request: obj({
+          question: str,
+          context: nullable(str),
+          constraints: obj({
+            in_scope: { type: "array", items: str },
+            out_of_scope: { type: "array", items: str },
+            allowed_sources: { type: "array", items: en(SOURCES) },
+            evidence_access: { const: "abstracts" },
+            include_datasets: { type: "boolean" },
+          }),
+          budget: limits,
+          metadata: { type: "object", additionalProperties: str },
+        }),
+      }),
       AcceptResponse: obj({
         schema_version: { const: "run.v1" },
         run_id: { type: "string", format: "uuid" },

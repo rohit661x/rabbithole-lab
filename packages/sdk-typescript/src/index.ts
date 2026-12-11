@@ -41,6 +41,7 @@ export type {
   Report,
   ReportCompleteness,
   ResearchOutcome,
+  ResearchPreview,
   ResearchRequest,
   RunEvent,
   RunList,

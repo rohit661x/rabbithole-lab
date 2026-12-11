@@ -11,6 +11,7 @@ import type {
   ApiErrorBody,
   EventPage,
   Report,
+  ResearchPreview,
   ResearchRequest,
   RunList,
   RunView,
@@ -249,6 +250,11 @@ export class Runs {
   #c: Rabbithole;
   constructor(c: Rabbithole) {
     this.#c = c;
+  }
+
+  /** Validate the draft and inspect its effective limits without creating a run. */
+  preview(request: ResearchRequest, opts: { signal?: AbortSignal } = {}): Promise<ResearchPreview> {
+    return this.#c.request<ResearchPreview>({ method: "POST", path: "/v1/runs/preview", body: request, retry: "safe", signal: opts.signal });
   }
 
   /** Start a run. Safe to call again with the same idempotencyKey: you get the same run back (created: false). */

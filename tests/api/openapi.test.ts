@@ -25,6 +25,7 @@ test("every route is documented", () => {
     "POST /mcp",
     "POST /v1/keys",
     "POST /v1/runs",
+    "POST /v1/runs/preview",
     "POST /v1/runs/{run_id}/cancel",
   ]);
 });
