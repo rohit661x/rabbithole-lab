@@ -1,0 +1,46 @@
+{
+  "papers": [
+    {
+      "id": "target-B",
+      "title": "Synthetic rotating tile comparison",
+      "version": {
+        "date": "2026-04-01",
+        "url": "https://calibration.invalid/target-B/v1",
+        "excerpts": [
+          "The continuous stripe keeps the category cue visible through rotation.",
+          "We compared a continuous stripe with a single mark on rotated tiles.",
+          "Sorting error rates were equal across the two markings."
+        ]
+      },
+      "other_releases": []
+    },
+    {
+      "id": "target-D",
+      "title": "Synthetic raised-dot tile comparison",
+      "version": {
+        "date": "2026-06-15",
+        "url": "https://calibration.invalid/target-D/v1",
+        "excerpts": [
+          "Raised dots let sorters feel the category without looking.",
+          "We compared raised dots with printed dots while sorters watched a screen.",
+          "Sorting speed held steady with raised dots."
+        ]
+      },
+      "other_releases": []
+    },
+    {
+      "id": "target-E",
+      "title": "Synthetic coloured-back replication",
+      "version": {
+        "date": "2026-07-20",
+        "url": "https://calibration.invalid/target-E/v1",
+        "excerpts": [
+          "A coloured back shows the category of a face-down tile.",
+          "We compared coloured backs with plain backs in face-down sorting.",
+          "Coloured backs halved face-down errors."
+        ]
+      },
+      "other_releases": []
+    }
+  ]
+}

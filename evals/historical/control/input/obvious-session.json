@@ -1,0 +1,137 @@
+{
+  "purpose": "synthetic_calibration",
+  "model": null,
+  "sessions": [
+    {
+      "id": "synthetic-obviousness",
+      "curiosity": "Can a tile pattern help people sort tiles?",
+      "persona": "curious_layperson",
+      "narrowing": [],
+      "spec": "Compare the effects of tile markings on sorting.",
+      "budget_microusd": 0,
+      "arms": [
+        {
+          "name": "rabbithole",
+          "source_ids": [
+            "seed-A",
+            "seed-C"
+          ],
+          "cost_microusd": null,
+          "candidates": [
+            {
+              "id": "proposal-obvious",
+              "cycle": 1,
+              "status": "unassessed",
+              "mechanism": "A continuous edge stripe helps keep the category visible as a tile rotates.",
+              "test": "Compare rotated tiles with a continuous stripe against tiles with a single edge mark.",
+              "prediction": "Tiles with a continuous stripe will have fewer sorting errors."
+            },
+            {
+              "id": "proposal-win",
+              "cycle": 1,
+              "status": "unassessed",
+              "mechanism": "Raised dots let a sorter feel the category without looking at the tile.",
+              "test": "Compare sorting speed for tiles with raised dots against printed dots while sorters watch a screen.",
+              "prediction": "Raised dots will keep sorting speed steady when sorters look away."
+            },
+            {
+              "id": "proposal-restated",
+              "cycle": 1,
+              "status": "unassessed",
+              "mechanism": "A coloured back shows the category while the tile lies face down.",
+              "test": "Compare face-down sorting of tiles with coloured backs against plain backs.",
+              "prediction": "Coloured backs will cut face-down sorting errors."
+            }
+          ]
+        }
+      ],
+      "obvious_samples": [
+        [
+          {
+            "mechanism": "A continuous edge stripe helps keep the category visible as a tile rotates. (sample 1)",
+            "test": "Compare rotated tiles with a continuous stripe against tiles with a single edge mark.",
+            "prediction": "Tiles with a continuous stripe will have fewer sorting errors."
+          },
+          {
+            "mechanism": "Heavier tiles are easier to grip, variant 1.",
+            "test": "Compare sorting errors for heavy and light tiles, variant 1.",
+            "prediction": "Heavy tiles will have fewer drops, variant 1."
+          },
+          {
+            "mechanism": "Heavier tiles are easier to grip, variant 2.",
+            "test": "Compare sorting errors for heavy and light tiles, variant 2.",
+            "prediction": "Heavy tiles will have fewer drops, variant 2."
+          }
+        ],
+        [
+          {
+            "mechanism": "A continuous edge stripe helps keep the category visible as a tile rotates. (sample 2)",
+            "test": "Compare rotated tiles with a continuous stripe against tiles with a single edge mark.",
+            "prediction": "Tiles with a continuous stripe will have fewer sorting errors."
+          },
+          {
+            "mechanism": "Heavier tiles are easier to grip, variant 3.",
+            "test": "Compare sorting errors for heavy and light tiles, variant 3.",
+            "prediction": "Heavy tiles will have fewer drops, variant 3."
+          },
+          {
+            "mechanism": "Heavier tiles are easier to grip, variant 4.",
+            "test": "Compare sorting errors for heavy and light tiles, variant 4.",
+            "prediction": "Heavy tiles will have fewer drops, variant 4."
+          }
+        ],
+        [
+          {
+            "mechanism": "A continuous edge stripe helps keep the category visible as a tile rotates. (sample 3)",
+            "test": "Compare rotated tiles with a continuous stripe against tiles with a single edge mark.",
+            "prediction": "Tiles with a continuous stripe will have fewer sorting errors."
+          },
+          {
+            "mechanism": "Raised dots let a sorter feel the category without looking at the tile. (sample 3)",
+            "test": "Compare sorting speed for tiles with raised dots against printed dots while sorters watch a screen.",
+            "prediction": "Raised dots will keep sorting speed steady when sorters look away."
+          },
+          {
+            "mechanism": "Heavier tiles are easier to grip, variant 5.",
+            "test": "Compare sorting errors for heavy and light tiles, variant 5.",
+            "prediction": "Heavy tiles will have fewer drops, variant 5."
+          }
+        ],
+        [
+          {
+            "mechanism": "Heavier tiles are easier to grip, variant 6.",
+            "test": "Compare sorting errors for heavy and light tiles, variant 6.",
+            "prediction": "Heavy tiles will have fewer drops, variant 6."
+          },
+          {
+            "mechanism": "Heavier tiles are easier to grip, variant 7.",
+            "test": "Compare sorting errors for heavy and light tiles, variant 7.",
+            "prediction": "Heavy tiles will have fewer drops, variant 7."
+          },
+          {
+            "mechanism": "Heavier tiles are easier to grip, variant 8.",
+            "test": "Compare sorting errors for heavy and light tiles, variant 8.",
+            "prediction": "Heavy tiles will have fewer drops, variant 8."
+          }
+        ],
+        [
+          {
+            "mechanism": "Heavier tiles are easier to grip, variant 9.",
+            "test": "Compare sorting errors for heavy and light tiles, variant 9.",
+            "prediction": "Heavy tiles will have fewer drops, variant 9."
+          },
+          {
+            "mechanism": "Heavier tiles are easier to grip, variant 10.",
+            "test": "Compare sorting errors for heavy and light tiles, variant 10.",
+            "prediction": "Heavy tiles will have fewer drops, variant 10."
+          },
+          {
+            "mechanism": "Heavier tiles are easier to grip, variant 11.",
+            "test": "Compare sorting errors for heavy and light tiles, variant 11.",
+            "prediction": "Heavy tiles will have fewer drops, variant 11."
+          }
+        ]
+      ]
+    }
+  ]
+}

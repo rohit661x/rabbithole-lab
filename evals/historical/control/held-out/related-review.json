@@ -1,10 +1,10 @@
 {
-  "freeze_sha256": "d0c244a688167383950a2f1bda4859642975e0ecf39b1f5b7a02c20f644532e7",
+  "freeze_sha256": "bb3f5a7abe0a703ed25a918dd174f962ea0fc0f42dda2af3aa30710770b71931",
   "pool_sha256": "0125977116fd4b6bdd527488e7da65760c14b2cc26204d93d2b93b50329a27c3",
   "reviewer": "Synthetic example adjudication",
   "rows": [
     {
-      "review_id": "2348e31a9f2eba15789c85659bf5d67a6b5d761dd869d58e906cf6a52a8b7b3a",
+      "review_id": "bf1877fcee903a5eface6d19b51a87eed05fcab656670aeeeeb291a33d3e7a15",
       "proposal": {
         "mechanism": "A continuous edge stripe helps keep the category visible as a tile rotates.",
         "test": "Compare rotated tiles with a continuous stripe against tiles with a single edge mark.",

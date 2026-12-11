@@ -126,6 +126,11 @@ test("paired replay requires the pinned model, equal opportunities, matched base
   lab.candidates.push(second);
   assert.throws(() => freeze(h), /Unequal proposal/);
   plain.candidates.push(structuredClone(second));
+  assert.throws(() => freeze(h), /Too few plain-prompt samples/);
+  const idea = (n: number) => ({mechanism:"Mechanism "+n, test:"Test "+n, prediction:"Prediction "+n});
+  s.obvious_samples = [0,1,2,3,4].map(i => [idea(i)]);
+  assert.throws(() => freeze(h), /Unequal proposal counts in the obviousness samples/);
+  s.obvious_samples = [0,1,2,3,4].map(i => [idea(i), idea(i + 10)]);
   s.budget_microusd = 1_000_000;
   lab.cost_microusd = 600_000;
   plain.cost_microusd = 100_000;
@@ -133,7 +138,7 @@ test("paired replay requires the pinned model, equal opportunities, matched base
   assert.throws(() => reviewTemplate(sealed, answers), /Synthetic release/);
   answers.papers[0].version.url = "https://example.org/unit-test-target";
   const template = reviewTemplate(sealed, answers);
-  const oneHit = template.rows[0].review_id;
+  const oneHit = template.rows.find(r => r.proposal.mechanism === lab.candidates[0].mechanism && r.proposal.prediction === lab.candidates[0].prediction)!.review_id;
   const review = {...template, reviewer:"synthetic regression", rows:template.rows.map(r=>({...r,
     decision:r.review_id === oneHit ? reviewed().rows[0].decision : {anticipated:false,reason:"Unrelated"}}))};
   const result = score(sealed, answers, review);
@@ -158,4 +163,88 @@ test("freeze is write-once and runs with the held-out directory unavailable", t 
   const denied = spawnSync(process.execPath,[...prefix,script,"search",join(dir,"held-out/related.json"),"stripe"],{encoding:"utf8"});
   assert.notEqual(denied.status,0);
   assert.match(denied.stderr,/permission|access.*restricted/i);
+});
+
+const guardedInput = () => ({...fixture("input/obvious-corpus"), ...fixture("input/obvious-session")});
+const guardedPool = () => fixture("held-out/obvious");
+const guardedReview = () => fixture("held-out/obvious-review");
+
+test("an anticipated proposal wins only when it was not already public and plain prompting rarely reaches it", () => {
+  const result = score(freeze(guardedInput()), guardedPool(), guardedReview());
+  const classes = Object.fromEntries(result.rows.map(r => [r.candidate_id, r.obviousness]));
+  assert.deepEqual(classes["proposal-obvious"], {class:"obvious", samples:5, sample_hits:3, reach:.6});
+  assert.deepEqual(classes["proposal-win"], {class:"non_obvious", samples:5, sample_hits:1, reach:.2});
+  assert.equal(classes["proposal-restated"]?.class, "restated");
+  const lab = result.rabbithole;
+  assert.deepEqual([lab.candidate_hits, lab.obvious_hits, lab.restated_hits, lab.candidate_wins], [3,1,1,1]);
+  assert.equal(lab.session_win_rate, 1);
+  assert.equal(lab.session_credit_rate, .8);
+  assert.equal(result.rows.length, 3); // samples never appear as scored proposals
+  assert.doesNotMatch(JSON.stringify(reviewTemplate(freeze(guardedInput()), guardedPool())), /obvious|sample"/);
+
+  // Remove the proposal that wins: the session still "hits" twice and wins nothing.
+  const data = guardedInput(), s = data.sessions[0];
+  s.arms[0].candidates = s.arms[0].candidates.filter((c: {id:string}) => c.id !== "proposal-win");
+  s.obvious_samples = s.obvious_samples.map((sample: unknown[]) => sample.slice(0, 2));
+  const sealed = freeze(data), template = reviewTemplate(sealed, guardedPool());
+  const decisions = new Map(guardedReview().rows.map((r: {proposal:{mechanism:string}, decision:unknown}) => [r.proposal.mechanism, r.decision]));
+  const review = {...template, reviewer:"synthetic regression", rows:template.rows.map(r => ({...r, decision:decisions.get(r.proposal.mechanism)}))};
+  const none = score(sealed, guardedPool(), review).rabbithole;
+  assert.deepEqual([none.session_hits, none.candidate_hits, none.session_wins, none.session_credit_rate], [1,2,0,.4]);
+});
+
+test("a sample counts once per paper, one sample hit is not enough, and missing samples leave wins unmeasured", () => {
+  const data = guardedInput(), s = data.sessions[0];
+  // One sample proposes the stripe idea three times; no other sample does.
+  const stripe = s.obvious_samples[0][0];
+  s.obvious_samples = [[stripe, {...stripe, prediction:"Second wording"}, {...stripe, prediction:"Third wording"}],
+    ...s.obvious_samples.slice(3), ...s.obvious_samples.slice(3), s.obvious_samples[3].map((c: {test:string}) => ({...c, test:c.test + " again"}))].slice(0,5);
+  const sealed = freeze(data), template = reviewTemplate(sealed, guardedPool());
+  const hitFor = (m: string) => guardedReview().rows.find((r: {proposal:{mechanism:string}, decision:{anticipated:boolean}}) =>
+    r.decision.anticipated && m.startsWith(r.proposal.mechanism.slice(0, 20)))?.decision;
+  const review = {...template, reviewer:"synthetic regression", rows:template.rows.map(r => ({...r,
+    decision: hitFor(r.proposal.mechanism) ?? {anticipated:false, reason:"Unrelated"}}))};
+  const repeated = score(sealed, guardedPool(), review).rows.find(r => r.candidate_id === "proposal-obvious")!;
+  assert.deepEqual(repeated.obviousness, {class:"non_obvious", samples:5, sample_hits:1, reach:.2});
+
+  const unmeasured = score(seal(), pool(), reviewed());
+  assert.equal(unmeasured.rows[0].obviousness?.class, "unmeasured");
+  assert.deepEqual([unmeasured.rabbithole.candidate_wins, unmeasured.rabbithole.session_win_rate, unmeasured.rabbithole.session_credit_rate], [0,null,null]);
+});
+
+test("earlier work must be quoted from the frozen input, with the mechanism and test cited separately", () => {
+  const sealed = freeze(guardedInput()), answers = guardedPool();
+  function invalid(change: Record<string, unknown>) {
+    const r = guardedReview();
+    const row = r.rows.find((row: {decision:{already_public?:unknown}}) => row.decision.already_public);
+    Object.assign(row.decision.already_public, change);
+    return () => score(sealed, answers, r);
+  }
+  assert.throws(invalid({paper_id:"target-E"}), /frozen pre-cutoff input/);
+  assert.throws(invalid({test_quote:"shows the category"}), /separately/);
+  assert.throws(invalid({mechanism_quote:"A sentence the earlier paper never wrote"}), /Quoted evidence/);
+});
+
+test("win lift compares arms on wins, and an obvious hit lifts neither arm", () => {
+  const h = guardedInput();
+  h.purpose = "historical_replay"; h.model = PROTOCOL.model;
+  for (const p of h.papers) p.version.url = "https://example.org/unit-test/" + p.id;
+  const s = h.sessions[0], lab = s.arms[0];
+  // The plain arm proposes the obvious stripe idea plus two misses. The lab proposes all three.
+  const plain = {...structuredClone(lab), name:"plain_prompt", source_ids:[],
+    candidates:[{...lab.candidates[0], prediction:"Plain arm wording"}, ...s.obvious_samples[3].slice(0,2).map((c: object, i: number) => ({...c, id:"plain-"+i, cycle:1, status:"unassessed"}))]};
+  plain.candidates[1].test += " (plain arm)"; plain.candidates[2].test += " (plain arm)";
+  s.arms.push(plain);
+  s.budget_microusd = 1_000_000; lab.cost_microusd = 600_000; plain.cost_microusd = 100_000;
+  const answers = guardedPool();
+  for (const p of answers.papers) p.version.url = "https://example.org/unit-test/" + p.id;
+  const sealed = freeze(h), template = reviewTemplate(sealed, answers);
+  const known = guardedReview().rows as {proposal:{mechanism:string}, decision:{anticipated:boolean}}[];
+  const review = {...template, reviewer:"synthetic regression", rows:template.rows.map(r => ({...r,
+    decision: known.find(k => k.decision.anticipated && r.proposal.mechanism.startsWith(k.proposal.mechanism.slice(0,20)))?.decision ?? {anticipated:false, reason:"Unrelated"}}))};
+  const result = score(sealed, answers, review), base = result.baselines.plain_prompt!;
+  assert.equal(base.absolute_session_lift, 0); // both arms "hit" a later paper
+  assert.deepEqual([base.session_hits, base.obvious_hits, base.session_wins], [1,1,0]);
+  assert.equal(base.absolute_session_win_lift, 1); // only the lab has a win
+  assert.equal(base.session_win_lift_per_extra_usd, 2);
 });

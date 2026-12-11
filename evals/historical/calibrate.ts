@@ -18,6 +18,11 @@ export function calibrate() {
   const positive = score(frozen, related, fixture("held-out/related-review"));
   const negative = score(frozen, unrelated, fixture("held-out/unrelated-review"));
   const template = reviewTemplate(frozen, related);
+  // Second control: three anticipated proposals, of which only one may count as a win.
+  const obviousFrozen = freeze({ ...record(fixture("input/obvious-corpus")), ...record(fixture("input/obvious-session")) });
+  const obviousPool = fixture("held-out/obvious");
+  const guarded = score(obviousFrozen, obviousPool, fixture("held-out/obvious-review"));
+  const classOf = (candidate: string) => guarded.rows.find(r => r.candidate_id === candidate)?.obviousness?.class;
   let futureInputRejected = false;
   try { searchSnapshot(related, "stripe"); }
   catch (error) { futureInputRejected = error instanceof Error && error.message.startsWith("Post-cutoff"); }
@@ -28,6 +33,14 @@ export function calibrate() {
     anticipated_control: positive.rabbithole.candidate_hits === 1 && positive.rabbithole.candidates === 1,
     contradicting_result_stays_separate: positive.rows[0]?.decision.anticipated && positive.rows[0].decision.result === "contradicted",
     unrelated_control: negative.rabbithole.candidate_hits === 0 && negative.rabbithole.candidates === 1,
+    obvious_hit_is_not_a_win: classOf("proposal-obvious") === "obvious",
+    already_public_hit_is_not_a_win: classOf("proposal-restated") === "restated",
+    rarely_reached_hit_stays_a_win: classOf("proposal-win") === "non_obvious" &&
+      guarded.rabbithole.candidate_hits === 3 && guarded.rabbithole.candidate_wins === 1,
+    unmeasured_hit_is_not_a_win: positive.rabbithole.unmeasured_hits === 1 && positive.rabbithole.candidate_wins === 0 &&
+      positive.rabbithole.session_win_rate === null,
+    review_hides_obviousness_samples: reviewTemplate(obviousFrozen, obviousPool).rows.length === 18 &&
+      guarded.rows.length === 3 && !JSON.stringify(reviewTemplate(obviousFrozen, obviousPool)).includes("obvious"),
   };
   return {
     schema_version: "historical-calibration.v1", purpose: "synthetic_instrument_calibration",
@@ -35,6 +48,7 @@ export function calibrate() {
     cutoff: PROTOCOL.cutoff, window_start: PROTOCOL.window_start, window_end: PROTOCOL.window_end,
     model_calls: 0, checks, freeze_sha256: frozen.sha256,
     related_pool_sha256: positive.pool_sha256, unrelated_pool_sha256: negative.pool_sha256,
+    obviousness_freeze_sha256: obviousFrozen.sha256, obviousness_pool_sha256: guarded.pool_sha256,
   };
 }
 
