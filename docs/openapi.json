@@ -335,6 +335,69 @@
         }
       }
     },
+    "/v1/runs/{run_id}/telemetry": {
+      "get": {
+        "tags": [
+          "runs"
+        ],
+        "operationId": "getRunTelemetry",
+        "summary": "Read a private run's operational measurements",
+        "description": "Current run-level recorded usage, the first 200 events summarized, and counts from the available terminal report. This read does not start research.",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Recorded operational measurements",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunTelemetry"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: malformed parameter or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized: missing, invalid, expired or revoked credential",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no such run in your workspace (another workspace's run looks the same)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/runs/{run_id}/result": {
       "get": {
         "tags": [
@@ -1506,6 +1569,279 @@
           "summary",
           "poll_after_seconds",
           "links"
+        ]
+      },
+      "RunTelemetry": {
+        "type": "object",
+        "properties": {
+          "schema_version": {
+            "const": "telemetry.v1"
+          },
+          "run_id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "queued",
+              "running",
+              "cancelling",
+              "completed",
+              "stopped",
+              "cancelled",
+              "failed"
+            ]
+          },
+          "phase": {
+            "type": "string",
+            "enum": [
+              "planning",
+              "retrieving",
+              "synthesizing",
+              "reviewing",
+              "adapting",
+              "reporting",
+              "finished"
+            ]
+          },
+          "cycle": {
+            "type": "integer"
+          },
+          "research_outcome": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "candidate_passed_checks",
+                  "no_candidate_passed",
+                  "insufficient_evidence",
+                  "not_assessed"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "stop_reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "objective_met",
+                  "cycle_limit",
+                  "budget_limit",
+                  "deadline",
+                  "user_cancelled",
+                  "needs_clarification",
+                  "policy_refusal",
+                  "insufficient_evidence",
+                  "provider_failure",
+                  "internal_error"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "report_completeness": {
+            "type": "string",
+            "enum": [
+              "full",
+              "partial",
+              "none"
+            ]
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "started_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "current_usage": {
+            "type": "object",
+            "properties": {
+              "settled_cost_usd": {
+                "type": "string",
+                "description": "Recorded settled cost in USD, to six decimal places."
+              },
+              "reserved_cost_usd": {
+                "type": "string",
+                "description": "Separate outstanding reservation amount in USD, to six decimal places."
+              },
+              "cap_usd": {
+                "type": "string"
+              },
+              "reconciliation": {
+                "type": "string",
+                "enum": [
+                  "settled",
+                  "pending"
+                ]
+              },
+              "input_tokens": {
+                "type": "integer"
+              },
+              "output_tokens": {
+                "type": "integer"
+              },
+              "model_calls": {
+                "type": "integer"
+              },
+              "searches": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "settled_cost_usd",
+              "reserved_cost_usd",
+              "cap_usd",
+              "reconciliation",
+              "input_tokens",
+              "output_tokens",
+              "model_calls",
+              "searches"
+            ]
+          },
+          "event_window": {
+            "type": "object",
+            "properties": {
+              "limit": {
+                "type": "integer"
+              },
+              "included": {
+                "type": "integer"
+              },
+              "truncated": {
+                "type": "boolean"
+              },
+              "last_included_cursor": {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "last_included_at": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "retries": {
+                "type": "integer"
+              },
+              "job_failures": {
+                "type": "integer"
+              },
+              "completed_reviews": {
+                "type": "integer"
+              },
+              "strategy_revisions": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "limit",
+              "included",
+              "truncated",
+              "last_included_cursor",
+              "last_included_at",
+              "retries",
+              "job_failures",
+              "completed_reviews",
+              "strategy_revisions"
+            ]
+          },
+          "published_report": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "revision": {
+                    "type": "integer"
+                  },
+                  "generated_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "candidates": {
+                    "type": "integer"
+                  },
+                  "passed_checks": {
+                    "type": "integer"
+                  },
+                  "rejected": {
+                    "type": "integer"
+                  },
+                  "unassessed": {
+                    "type": "integer"
+                  },
+                  "sources_inspected": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "revision",
+                  "generated_at",
+                  "candidates",
+                  "passed_checks",
+                  "rejected",
+                  "unassessed",
+                  "sources_inspected"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "schema_version",
+          "run_id",
+          "status",
+          "phase",
+          "cycle",
+          "research_outcome",
+          "stop_reason",
+          "report_completeness",
+          "created_at",
+          "started_at",
+          "finished_at",
+          "current_usage",
+          "event_window",
+          "published_report"
         ]
       },
       "RunResult": {

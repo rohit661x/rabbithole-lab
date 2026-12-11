@@ -121,6 +121,7 @@ const ROUTES: Route[] = [
     },
   },
   { pattern: new RegExp(`^/v1/runs/${ID}$`), methods: { GET: async ({ ctx, params }) => send(await svc.getRunView(ctx, params[0])) } },
+  { pattern: new RegExp(`^/v1/runs/${ID}/telemetry$`), methods: { GET: async ({ ctx, params }) => send(await svc.getRunTelemetry(ctx, params[0])) } },
   {
     pattern: new RegExp(`^/v1/runs/${ID}/result$`),
     methods: {

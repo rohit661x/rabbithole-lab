@@ -129,3 +129,43 @@ export interface RunList {
   runs: RunListItem[];
   next_cursor: string | null;
 }
+
+/** GET /v1/runs/{id}/telemetry. Operational data only, scoped to the run's workspace. */
+export interface RunTelemetry extends Pick<RunView,
+  "run_id" | "status" | "phase" | "cycle" | "research_outcome" | "stop_reason" | "report_completeness" |
+  "created_at" | "started_at" | "finished_at"
+> {
+  schema_version: "telemetry.v1";
+  current_usage: {
+    settled_cost_usd: string;
+    reserved_cost_usd: string;
+    cap_usd: string;
+    reconciliation: UsageSnapshot["reconciliation"];
+    input_tokens: number;
+    output_tokens: number;
+    model_calls: number;
+    searches: number;
+  };
+  /** Counters refer only to this ascending prefix of recorded events. */
+  event_window: {
+    limit: number;
+    included: number;
+    truncated: boolean;
+    last_included_cursor: number | null;
+    last_included_at: string | null;
+    retries: number;
+    job_failures: number;
+    completed_reviews: number;
+    strategy_revisions: number;
+  };
+  /** Null until a terminal run has a published report. A partial report covers its own contents only. */
+  published_report: {
+    revision: number;
+    generated_at: string;
+    candidates: number;
+    passed_checks: number;
+    rejected: number;
+    unassessed: number;
+    sources_inspected: number;
+  } | null;
+}

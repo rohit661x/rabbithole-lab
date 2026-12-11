@@ -14,6 +14,7 @@ import type {
   ResearchPreview,
   ResearchRequest,
   RunList,
+  RunTelemetry,
   RunView,
   UsageSnapshot,
 } from "../../contracts/src/index.ts";
@@ -270,6 +271,11 @@ export class Runs {
 
   get(runId: string, opts: { signal?: AbortSignal } = {}): Promise<RunView> {
     return withRun(runId, this.#c.request<RunView>({ method: "GET", path: `/v1/runs/${id(runId)}`, retry: "safe", signal: opts.signal }));
+  }
+
+  /** Read run-level costs and bounded, private operational counts. */
+  telemetry(runId: string, opts: { signal?: AbortSignal } = {}): Promise<RunTelemetry> {
+    return withRun(runId, this.#c.request<RunTelemetry>({ method: "GET", path: `/v1/runs/${id(runId)}/telemetry`, retry: "safe", signal: opts.signal }));
   }
 
   /** The report of a finished run. Throws not_ready (with details.poll_after_seconds) while it is running. */

@@ -46,6 +46,7 @@ export type {
   RunEvent,
   RunList,
   RunListItem,
+  RunTelemetry,
   RunView,
   Source,
   SourceId,

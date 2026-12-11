@@ -22,6 +22,7 @@ test("every route is documented", () => {
     "GET /v1/runs/{run_id}/events",
     "GET /v1/runs/{run_id}/report.md",
     "GET /v1/runs/{run_id}/result",
+    "GET /v1/runs/{run_id}/telemetry",
     "POST /mcp",
     "POST /v1/keys",
     "POST /v1/runs",

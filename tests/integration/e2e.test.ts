@@ -99,6 +99,15 @@ test("a run started over HTTP adapts once, passes in cycle 2, and returns a publ
   for (const t of ["run.accepted", "run.started", "plan.ready", "candidates.proposed", "strategy.revised", "run.finished"]) assert.ok(types.includes(t), `missing event ${t}`);
   assert.equal(events.body.done, true);
 
+  const telemetry = await w.call("GET", `/v1/runs/${id}/telemetry`);
+  assert.equal(telemetry.status, 200);
+  assert.equal(telemetry.body.published_report.rejected, 5);
+  assert.equal(telemetry.body.published_report.passed_checks, 1);
+  assert.equal(telemetry.body.event_window.strategy_revisions, 1);
+  assert.equal(telemetry.body.current_usage.model_calls, w.model.calls.length);
+  assert.equal(telemetry.body.current_usage.reserved_cost_usd, "0.000000");
+  assert.equal((await w.call("GET", `/v1/runs/${id}/telemetry`, undefined, OTHER)).status, 404);
+
   // Usage was reserved and settled for every model call.
   assert.equal(run.body.usage.model_calls, w.model.calls.length);
   assert.equal(run.body.usage.reconciliation, "settled");
