@@ -1,8 +1,9 @@
 // Stopping, cancellation, publication, recovery, and the storage rules that keep a run honest.
-import { test, after } from "node:test";
+import { test, after, afterEach } from "node:test";
 import assert from "node:assert/strict";
-import { freshDb, closeAll, withRun, claimKey, planned, jobStatus, report, count, shiftRun, COMPLETED } from "./db.ts";
+import { freshDb, closeClones, closeAll, withRun, claimKey, planned, jobStatus, report, count, shiftRun, COMPLETED } from "./db.ts";
 
+afterEach(closeClones);
 after(closeAll);
 
 test("cancellation is idempotent, fences new work, cancels queued jobs and enqueues one assemble", async () => {

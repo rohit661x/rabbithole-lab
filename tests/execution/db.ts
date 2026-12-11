@@ -24,8 +24,11 @@ export interface TestDb {
 // or the PGlite instances keep the test process alive.
 let template: Promise<PGlite> | null = null;
 const open: PGlite[] = [];
-export async function closeAll() {
+export async function closeClones() {
   for (const pg of open.splice(0)) await pg.close();
+}
+export async function closeAll() {
+  await closeClones();
   if (template) await (await template).close();
   template = null;
 }
