@@ -21,6 +21,7 @@ Rabbithole is a callable research lab, in capped alpha. A person or an agent sen
 - The workspace always comes from the verified credential, never from the request body.
 - Avoid the word "recursive" in product copy. Say the lab "revises its strategy".
 - Plain words on screen. Warm, playful, soil and rabbits. No generic dark dashboard.
+- The look is a hairline grid above ground and soil below it. Light sections sit in one framed column with thin rules, small monospace labels (`[ 01 / 04 ]`, `[ DEPTH 02 ]`) and one carrot accent per heading. "How a run works" goes underground into soil. Tokens are in `src/style.css` (`--hair`, `--card`, `--mono`); buttons on carrot use dark text for contrast.
 
 ## Where things stand
 
