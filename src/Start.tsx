@@ -19,25 +19,28 @@ export function Start({ topic, onDraft, onPrepared, onDirect, onBack }: {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<"" | "thinking" | "writing">("thinking");
   const [note, setNote] = useState("");
-  const run = useRef(0);
+  const pending = useRef<AbortController | null>(null);
   const deadline = useRef<number | undefined>(undefined);
   const input = useRef<HTMLInputElement>(null);
   const drafting = useRef(false); // whether the last attempt was the final "prepare" call
 
   const leaveStep = () => {
-    run.current++;
+    pending.current?.abort();
+    pending.current = null;
     window.clearTimeout(deadline.current);
   };
 
   const step = async (a: string, ts: Turn[], done = ts.length >= ROUNDS) => {
     leaveStep();
     drafting.current = done;
-    const me = run.current, crumbs = [a, ...ts.map((t) => t.a)];
+    const attempt = new AbortController();
+    pending.current = attempt;
+    const crumbs = [a, ...ts.map((t) => t.a)];
     setArea(a); setTurns(ts); setText(""); setNote(""); setAsk(null);
     setBusy(done ? "writing" : "thinking"); onDraft({ crumbs, writing: done });
 
     const failed = (message: string) => {
-      if (me !== run.current) return;
+      if (pending.current !== attempt) return;
       leaveStep();
       setBusy(""); setNote(message);
       onDraft({ crumbs, writing: false });
@@ -45,16 +48,19 @@ export function Start({ topic, onDraft, onPrepared, onDirect, onBack }: {
     deadline.current = window.setTimeout(() => failed("The guide took too long to reply."), GUIDE_TIMEOUT_MS);
     try {
       if (done) {
-        const prepared = await prepare(a, ts);
-        if (me === run.current) onPrepared(prepared);
+        const prepared = await prepare(a, ts, attempt.signal);
+        if (pending.current === attempt) onPrepared(prepared);
       } else {
-        const next = await narrow(a, ts);
-        if (me === run.current) { setAsk(next); setBusy(""); }
+        const next = await narrow(a, ts, attempt.signal);
+        if (pending.current === attempt) { setAsk(next); setBusy(""); }
       }
     } catch (e) {
       failed(e instanceof Error ? e.message : "The guide could not reply.");
     } finally {
-      if (me === run.current) window.clearTimeout(deadline.current);
+      if (pending.current === attempt) {
+        window.clearTimeout(deadline.current);
+        pending.current = null;
+      }
     }
   };
   useEffect(() => {

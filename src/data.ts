@@ -57,16 +57,16 @@ async function join() {
 }
 // Give up waiting after 3 seconds, but keep the same sign-in going so a retry cannot make a second account.
 export const ensureUser = () => Promise.race([joining ??= join(), new Promise<null>((done) => setTimeout(done, 3000, null))]);
-async function call<T>(body: unknown, token?: string): Promise<T> {
-  const r = await fetch(`${url}/functions/v1/dig`, { method: "POST", headers: { "Content-Type": "application/json", apikey: key, ...(token && { Authorization: `Bearer ${token}` }) }, body: JSON.stringify(body) });
+async function call<T>(body: unknown, signal?: AbortSignal): Promise<T> {
+  const r = await fetch(`${url}/functions/v1/dig`, { method: "POST", signal, headers: { "Content-Type": "application/json", apikey: key }, body: JSON.stringify(body) });
   const b = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(b.error ?? "Something went wrong. Try again.");
   return b;
 }
 export type Turn = { q: string; a: string };
-export const narrow = (area: string, turns: Turn[]) => call<{ question: string; options: string[] }>({ action: "narrow", area, turns });
+export const narrow = (area: string, turns: Turn[], signal?: AbortSignal) => call<{ question: string; options: string[] }>({ action: "narrow", area, turns }, signal);
 // Compile the topic and any narrowing answers into a draft research request the visitor can edit.
-export const prepare = (area: string, turns: Turn[]) => call<Prepared>({ action: "prepare", area, turns });
+export const prepare = (area: string, turns: Turn[], signal?: AbortSignal) => call<Prepared>({ action: "prepare", area, turns }, signal);
 export const nudge = () => call({ action: "nudge" }).catch(() => {});
 export const openLab = (run_id: string) => call({ action: "open", run_id });
 
