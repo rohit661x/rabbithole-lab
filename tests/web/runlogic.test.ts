@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { reportProblems, type RunEvent, type RunView, STOP_REASONS, validateRequest } from "../../packages/contracts/src/index.ts";
 import { fixture, FIXTURE_IDS } from "../../src/fixtures.ts";
 import {
-  addPhrase, ALPHA_LIMITS, elapsed, apiBaseFrom, CAPS, candidateGroups, cardFromPrepared, cardToRequest, checkCard, CYCLES, lastWorkingPhase,
+  addPhrase, ALPHA_LIMITS, elapsed, apiBaseFrom, CAPS, candidateGroups, candidateNote, cardFromPrepared, cardToRequest, checkCard, CYCLES, lastWorkingPhase,
   mergeEvents, newCard, progress, snippets, soFar, statusLine, STOP_REASON, stopReasonText, uncertainty, willWont,
 } from "../../src/runlogic.ts";
 
@@ -184,4 +184,35 @@ test("the fixture shows an unknown check distinctly from a fail", () => {
   const r = fixture("fixture").report!;
   const results = r.candidates.flatMap((c) => c.review.map((x) => x.result));
   assert.ok(results.includes("unknown") && results.includes("fail") && results.includes("pass"));
+});
+
+test("the request card enrolls a launch in follow-up only when chosen", () => {
+  assert.equal("forward_evaluation_opt_in" in cardToRequest(newCard({ question: q })), false);
+  const consent = checkCard(newCard({ question: q, forward_evaluation_opt_in: true }));
+  assert.ok(consent.ok);
+  assert.equal(consent.request.forward_evaluation_opt_in, true);
+});
+
+test("a candidate note keeps the retrieved source, the untested idea and its falsifier together", () => {
+  const report = fixture("fixture").report!;
+  const candidate = report.candidates.find((c) => c.id === report.assessment.recommended_candidate_id)!;
+  const source = report.sources.find((s) => s.id === candidate.prior_work!.closest_source_id)!;
+  const note = candidateNote(candidate, report);
+  for (const part of [candidate.hypothesis, source.title, source.url, candidate.proposed_test!.summary, candidate.proposed_test!.falsification!]) {
+    assert.ok(note.includes(part));
+  }
+  const unassessed = { ...candidate, status: "unassessed" as const, prior_work: null, proposed_test: null };
+  const partial = candidateNote(unassessed, report);
+  assert.match(partial, /No closest source was linked/);
+  assert.match(partial, /No experiment was proposed/);
+  assert.ok(!partial.includes(source.url));
+});
+
+test("a metadata-only source cannot supply a conclusion in an exported idea", () => {
+  const report = fixture("fixture").report!;
+  const candidate = report.candidates.find((c) => c.id === report.assessment.recommended_candidate_id)!;
+  const source = report.sources.find((s) => s.id === candidate.prior_work!.closest_source_id)!;
+  source.access = "metadata";
+  candidate.prior_work!.what_it_shows = "A model-inferred conclusion from a title.";
+  assert.ok(!candidateNote(candidate, report).includes(candidate.prior_work!.what_it_shows));
 });

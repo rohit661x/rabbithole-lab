@@ -21,7 +21,7 @@ const state = (n: Node) =>
   : n.status === "killed" ? (n.output?.checks?.length ? "Failed review" : "Review did not finish") : n.status === "failed" ? "Came back empty"
   : n.role === "skeptic" ? "Passed every check" : n.role === "synthesizer" ? "Proposed rival ideas" : n.role === "director" ? "Lab designed" : n.role === "learner" ? "Updated team and rules" : "Found a gap";
 
-export function Hole({ run, nodes, showFinding, onFinding }: { run: Run; nodes: Node[]; showFinding: boolean; onFinding: () => void }) {
+export function Hole({ run, nodes, showFinding }: { run: Run; nodes: Node[]; showFinding: boolean }) {
   const box = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(720);
   const [open, setOpen] = useState<string | null>(null);
@@ -55,7 +55,7 @@ export function Hole({ run, nodes, showFinding, onFinding }: { run: Run; nodes: 
           </svg>
           {placed.map((p) => <Agent key={p.node.id} p={p} open={open === p.node.id} onOpen={() => setOpen(open === p.node.id ? null : p.node.id)} />)}
         </div>
-        {reveal && run.finding && <FindingCard run={run} nodes={nodes} f={run.finding} onShow={onFinding} />}
+        {reveal && run.finding && <FindingCard run={run} nodes={nodes} f={run.finding} />}
         {reveal && run.status === "failed" && <p className="finding failed">{run.error ?? "The lab stopped early."}</p>}
       </div>
       {picked && <Detail n={picked} tools={placed.find((p) => p.node.id === open)!.tools} onClose={() => setOpen(null)} />}
@@ -105,9 +105,19 @@ const Checks = ({ list }: { list: { name: string; pass: boolean; note: string }[
   <ul className="checks">{list.map((c) => <li key={c.name} className={c.pass ? "pass" : "fail"}><b>{checkName(c.name)}</b><span>{c.note}</span></li>)}</ul>
 );
 
-function FindingCard({ run, nodes, f, onShow }: { run: Run; nodes: Node[]; f: Finding; onShow: () => void }) {
+function FindingCard({ run, nodes, f }: { run: Run; nodes: Node[]; f: Finding }) {
   const won = run.status === "survived";
-  const [copied, setCopied] = useState(false);
+  const [shareState, setShareState] = useState<"idle" | "copied" | "manual">("idle");
+  const publicLink = new URL("/", import.meta.env.VITE_PUBLIC_APP_URL || "https://rabbithole-psi-ten.vercel.app");
+  publicLink.searchParams.set("dig", run.id);
+  async function copyLink() {
+    try {
+      await navigator.clipboard.writeText(publicLink.href);
+      setShareState("copied");
+    } catch {
+      setShareState("manual");
+    }
+  }
   const [why, setWhy] = useState(false);
   const l = useMemo(() => learned(nodes), [nodes]);
   return (
@@ -115,13 +125,19 @@ function FindingCard({ run, nodes, f, onShow }: { run: Run; nodes: Node[]; f: Fi
       <p className="stamp">{won ? `${(f.tried ?? 0) > 1 ? `${f.tried} ideas tried. ` : ""}This one passed all ${f.checks?.length ?? 0} AI review checks.` : "Nothing passed every check. This came closest."}</p>
       <p className="kicker">Hypothesis</p>
       <h2>{f.claim.replace(/^we hypothesi[sz]e that /i, "").replace(/^./, (c) => c.toUpperCase())}</h2>
+      {won && Number.isInteger(f.checked) && <p className="fine">The reviewer compared this hypothesis with {f.checked} paper abstracts.</p>}
       {l && <section className="learned" aria-label="What the lab learned">
         <div><h4>Version {l.first}</h4><b>{l.before.pass} of {l.before.of}</b><span>ideas passed {checkName(l.name)}</span></div>
         <div className="lesson"><h4>Then it wrote itself a rule</h4><q>{l.rule}</q></div>
         <div className="after"><h4>Version {l.last}</h4><b>{l.after.pass} of {l.after.of}</b><span>ideas passed {checkName(l.name)}</span></div>
       </section>}
       <p>{f.why}</p>
-      <div className="acts"><button className="share" onClick={() => { onShow(); setCopied(true); }}>{copied ? "Link copied" : "Copy link to this lab"}</button></div>
+      <div className="acts">
+        <button className="share" onClick={copyLink}>{shareState === "copied" ? "Link copied" : "Copy link to this lab"}</button>
+        {shareState === "manual" && <label className="manual-link">Select and copy this public lab link
+          <input type="text" readOnly value={publicLink.href} onFocus={(event) => event.currentTarget.select()} />
+        </label>}
+      </div>
       {!!f.checks?.length && <div className={why ? "" : "short"}><Checks list={f.checks} /><button className="quiet" aria-expanded={why} onClick={() => setWhy(!why)}>{why ? "Hide the reviewer's notes" : "Show the reviewer's notes"}</button></div>}
       <div className="cols">
         <section><h4>Related papers</h4><ul>{f.evidence.map((e) => <li key={e.url}><Paper p={e} /><span>{e.adds}</span></li>)}</ul></section>
@@ -132,7 +148,7 @@ function FindingCard({ run, nodes, f, onShow }: { run: Run; nodes: Node[]; f: Fi
         </section>
       </div>
       {!!f.rivals?.length && <div className="rivals"><h4>Other ideas it tried</h4><ul>{f.rivals.map((r) => <li key={r.claim}><b>{r.name}</b> {r.verdict === "survives" ? "passed too, but was less interesting to test." : r.failed?.length ? `failed: ${r.failed.map(failName).join(", ")}.` : "failed review."}</li>)}</ul></div>}
-      <p className="fine">{won ? `A hypothesis worth testing, not a proven result. The reviewer compared it with ${f.checked} paper abstracts, so search further before you build on it.` : "Research often ends here. Launch the area again and the lab will try a different route."}</p>
+      <p className="fine">{won ? `This hypothesis still needs an experiment.` : "Research often ends here. Launch the area again and the lab will try a different route."}</p>
     </article>
   );
 }
