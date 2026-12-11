@@ -4,6 +4,37 @@ Status: harness built 10 December 2026; nothing in it has been run against the l
 
 The contract tests prove the plumbing: idempotency, budgets, terminal states and report integrity. This harness asks a different question: **are the reports faithful and useful?** It runs a fixed set of research questions through the real API, saves what comes back, and scores it with a deterministic scorer. It also runs a simple model-plus-search baseline through the same scorer, so we can see whether the lab is worth its cost.
 
+## Offline prototype audit
+
+Run the prototype audit before enabling research execution. It reads the checked-in public demo and its cancelled variant on disk. The command uses the same artifacts as the report preview and writes one deterministic JSON document to stdout.
+
+```sh
+npm run --silent eval:offline
+npm run --silent eval:offline -- --report ./result.json --events ./events.json
+```
+
+The second form accepts a saved `report.v1` or an API result object containing `report`. The optional events file accepts an array of events or a saved events page. Supply events for that same run. An individual event lacks a run ID, so the audit cannot establish that association itself. To cover multiple pages, concatenate their event arrays once, retaining their original cursor IDs. Duplicate cursors and duplicate source IDs cause a nonzero exit. Inputs stay on the local machine. Output contains counts and usage fields and omits questions, hypothesis text, source URLs and event messages. Keep private inputs outside version control.
+
+`offline-audit.v1` has a `results` array with one entry per input. Each entry retains the four execution facts and measures what was actually recorded.
+
+| Field | Interpretation |
+| --- | --- |
+| `sources` | Number of source records in the report and the run’s own inspected count. A legacy fixture lists cited papers and reports a larger search total, so these counts have different denominators. |
+| `citations` | Occurrences across candidate support, criterion evidence and closest prior work. Repeated uses of a paper count each time. The audit counts occurrences that resolve to a stored source, those with a URL or DOI, and those with a written reason or finding and an abstract or full-text access record. Whether the paper supports the claim still needs review. |
+| `candidates` | All candidates, reviewed candidates, and candidates linking a locatable, inspected paper with both a written finding and a proposed difference. This measures traceability of the comparison. |
+| `tests` | Proposed experiments with a summary or setup, how many specify a baseline, how many specify a falsifying observation, and how many specify both. Proposed dataset references count separately and resolve only to dataset records. |
+| `events` | Counts by event type in the supplied extract. An absent extract yields `null`; an empty array yields zero observed events. A zero in a single page describes that page. |
+| `usage_at_publication` | The report revision’s frozen estimate in USD, its reserved portion, reconciliation state, pricing version and recorded counters. A missing snapshot or field yields `null`, a recorded zero stays zero. A later `current_usage` value belongs to a separate snapshot. Event counts provide no basis for allocating cost to individual steps. |
+
+Reference results for the bundled example:
+
+| Example | Reviewed | Citation occurrences resolved | Proposed tests with a falsifier | With both a baseline and falsifier | Events observed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Complete | 6 of 6 | 30 of 30 | 6 of 6 candidates | 1 | 39 |
+| Cancelled | 3 of 6 | 24 of 24 | 3 of 6 candidates | 0 | 38 |
+
+The partial example is a simulated cancellation of the same public lab. Its event and cost figures describe a fixture. Both cases label the publication cost as `illustrative_fixture`. For a saved research report, `report_estimate` identifies a value reported by the engine under its pricing version. Neither fixture contributes a production quality or spending estimate.
+
 ## Files
 
 | Path | What it is |
