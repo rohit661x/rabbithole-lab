@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { requestHash, validateRequest, LIMITS, toMicros, fromMicros } from "../../packages/contracts/src/index.ts";
+import { MCP_TOOLS, requestHash, validateRequest, LIMITS, toMicros, fromMicros } from "../../packages/contracts/src/index.ts";
 
 const ok = (x: unknown) => { const r = validateRequest(x); assert.equal(r.ok, true, JSON.stringify(r)); return (r as { request: any }).request; };
 const bad = (x: unknown, code: string) => { const r = validateRequest(x); assert.equal(r.ok, false); assert.equal((r as any).error.code, code); return (r as any).error; };
@@ -45,4 +45,13 @@ test("equal requests hash equally regardless of key order", async () => {
   assert.equal(await requestHash(a), await requestHash(b));
   const c = ok({ question: "Which retrieval strategies reduce unsupported claims?", budget: { max_cycles: 2, max_searches: 10 } });
   assert.notEqual(await requestHash(a), await requestHash(c));
+});
+
+test("preview and start advertise identical draft constraints", () => {
+  const preview = MCP_TOOLS.find((tool) => tool.name === "rabbithole_preview_research");
+  const start = MCP_TOOLS.find((tool) => tool.name === "rabbithole_start_research");
+  assert.ok(preview && start);
+  assert.equal(preview.inputSchema, start.inputSchema);
+  assert.equal(preview.annotations.readOnlyHint, true);
+  for (const limit of Object.keys(LIMITS)) assert.ok(limit in preview.inputSchema.properties);
 });

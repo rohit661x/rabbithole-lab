@@ -53,6 +53,12 @@ export interface NormalizedRequest {
   metadata: Record<string, string>;
 }
 
+/** The effective draft after validation. A preview does not reserve capacity or create a run. */
+export interface ResearchPreview {
+  mode: "preview";
+  request: NormalizedRequest;
+}
+
 type Result = { ok: true; request: NormalizedRequest } | { ok: false; error: ApiError };
 
 const tidy = (s: string) => s.replace(/\s+/g, " ").trim();
