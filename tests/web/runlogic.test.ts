@@ -164,6 +164,8 @@ test("setup snippets use local credentials and the default HTTP example is read-
   assert.doesNotMatch(s.curl, /POST|Idempotency-Key/);
   assert.match(s.startRun, /Idempotency-Key: \$RH_REQUEST_ID/);
   assert.match(s.sdk, /apiKey: process.env.RABBITHOLE_API_KEY/);
+  assert.match(s.sdk, /runs\.preview\(/);
+  assert.doesNotMatch(s.sdk, /runs\.create\(/);
   assert.ok(ALPHA_LIMITS.some((l) => /\$2\.00/.test(l)));
 });
 

@@ -353,12 +353,11 @@ export function snippets(apiBase: string) {
       `import { Rabbithole } from "@rabbithole/sdk";`,
       ``,
       `const client = new Rabbithole({ apiKey: process.env.RABBITHOLE_API_KEY, baseUrl: "${apiBase}" });`,
-      `const run = await client.runs.create({`,
+      `const preview = await client.runs.preview({`,
       `  question: "Why do some songs get stuck in your head?",`,
       `  budget: { max_cost_usd: "0.50" },`,
       `});`,
-      `const { report } = await client.runs.waitForResult(run.run_id);`,
-      `console.log(report.assessment.summary);`,
+      `console.log(preview.request.question, preview.request.budget);`,
     ].join("\n"),
   };
 }
