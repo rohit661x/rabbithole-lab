@@ -5,3 +5,5 @@ dist
 supabase/.temp
 reviews
 .claude/worktrees/
+
+scripts/__pycache__/

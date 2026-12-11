@@ -39,6 +39,13 @@ jobs:
         env:
           VITE_SUPABASE_URL: https://placeholder.supabase.co
           VITE_SUPABASE_KEY: placeholder
+      - name: Install pinned browser test dependencies
+        run: |
+          python3 -m venv "$RUNNER_TEMP/browser-venv"
+          "$RUNNER_TEMP/browser-venv/bin/python" -m pip install -r scripts/browser-requirements.txt
+          "$RUNNER_TEMP/browser-venv/bin/python" -m playwright install --with-deps --only-shell chromium
+      - name: Exercise the public lab journey in Chromium
+        run: '"$RUNNER_TEMP/browser-venv/bin/python" scripts/check-browser.py'
       - run: npm run build:sdk
       - run: npm run build:mcp
       - name: Audit recorded reports offline
