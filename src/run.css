@@ -93,7 +93,25 @@ main.runpage { display:block; height:auto; min-height:100dvh; background:var(--p
 .review b { font-weight:600; } .review p { font-size:15px; line-height:1.45; color:var(--soft); margin-top:2px; }
 .cite { display:inline-block; font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace; padding:3px 5px; border-radius:5px; background:#f3e2d4; color:var(--carrot-ink); text-decoration:none; margin-right:3px; } .cite:hover { background:var(--carrot); color:#210e03; }
 .none { color:var(--soft); font-style:italic; }
-.prior,.counter { margin-top:16px; font-size:15px; line-height:1.5; max-width:76ch; } .prior h4,.counter h4 { font-size:15px; margin-bottom:3px; } .prior p+p { margin-top:4px; } .counter li { list-style:disc; margin-left:20px; color:#4c3d30; }
+.prior-comparison {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px 32px;
+  margin-top:20px;
+  padding-top:16px;
+  border-top:1px solid var(--line);
+  font-size:15px;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+.prior-comparison dt { margin-bottom:4px; font-weight:700; }
+.prior-comparison dd { margin:0; }
+.prior-comparison small { display:block; margin:4px 0; color:var(--soft); }
+.prior-missing { margin-top:16px; font-size:15px; color:var(--soft); }
+@media (max-width:640px) {
+  .prior-comparison { grid-template-columns:minmax(0,1fr); }
+}
+.counter { margin-top:16px; font-size:15px; line-height:1.5; max-width:76ch; } .counter h4 { font-size:15px; margin-bottom:3px; } .counter li { list-style:disc; margin-left:20px; color:#4c3d30; }
 .cand details { margin-top:14px; } .cand summary,.rp-body details>summary { cursor:pointer; font-weight:600; color:var(--carrot-ink); text-underline-offset:4px; } .cand summary:hover { text-decoration:underline; }
 .links ul { margin-top:8px; display:grid; gap:7px; font-size:15px; line-height:1.4; } .links em { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; margin-right:4px; }
 .fell { display:flex; gap:10px; align-items:flex-start; margin-top:12px; font-size:15px; line-height:1.45; color:#4c3d30; max-width:80ch; }

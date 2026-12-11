@@ -227,6 +227,20 @@ export const CANDIDATE_STATUS: Record<Candidate["status"], string> = {
   unassessed: "Not reviewed",
 };
 
+/** Compare only against a source that the report actually contains. */
+export function priorComparison(candidate: Candidate, report: Report) {
+  const prior = candidate.prior_work;
+  const source = report.sources.find((entry) => entry.id === prior?.closest_source_id);
+  const inspected = source?.access === "abstract" || source?.access === "full_text";
+  const access = source ? { abstract: "Abstract inspected", full_text: "Full text inspected", metadata: "Metadata only" }[source.access] : null;
+  return {
+    source,
+    access,
+    finding: inspected ? prior?.what_it_shows?.trim() : undefined,
+    difference: inspected ? prior?.difference?.trim() : undefined,
+  };
+}
+
 /** The candidate the report recommends, or failing that the first that passed. */
 export const focusCandidate = (r: Report) =>
   r.candidates.find((c) => c.id === r.assessment.recommended_candidate_id) ?? r.candidates.find((c) => c.status === "passed_checks") ?? null;

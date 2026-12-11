@@ -4,7 +4,7 @@ import { api, ApiFailure, type Result } from "./api";
 import { Rabbit } from "./Hole";
 import {
   CANDIDATE_STATUS, candidateGroups, elapsed, failedSearches, focusCandidate, isActive, lastWorkingPhase, MARK, mergeEvents, money,
-  OUTCOME_TEXT, progress, SOURCE_LABEL, soFar, STATUS_LABEL, statusDetail, stopReasonText, tally, uncertainty,
+  OUTCOME_TEXT, priorComparison, progress, SOURCE_LABEL, soFar, STATUS_LABEL, statusDetail, stopReasonText, tally, uncertainty,
 } from "./runlogic";
 import "./run.css";
 
@@ -159,7 +159,33 @@ function TestBody({ t, report }: { t: ProposedTest; report: Report }) {
   );
 }
 
-function CandidateCard({ c, report, open }: { c: Candidate; report: Report; open: boolean }) {
+function PriorWork({ candidate, report }: { candidate: Candidate; report: Report }) {
+  const { source, access, finding, difference } = priorComparison(candidate, report);
+  if (!source) return <p className="prior-missing">{candidate.status === "unassessed"
+    ? "This idea did not reach prior-work review."
+    : "The review did not link a closest source for this idea."}</p>;
+
+  return (
+    <dl className="prior-comparison">
+      <div>
+        <dt>Closest prior work</dt>
+        <dd>
+          <a href={source.url} target="_blank" rel="noreferrer">{source.title}{source.year && ` (${source.year})`}</a>
+          <small>{access}</small>
+          {finding && <p>{finding}</p>}
+        </dd>
+      </div>
+      <div>
+        <dt>What this idea might add</dt>
+        <dd>{difference || (source.access === "metadata"
+          ? "The lab only inspected the citation details. The difference still needs checking."
+          : "The review did not record a specific difference.")}</dd>
+      </div>
+    </dl>
+  );
+}
+
+function CandidateCard({ c, report, open, focused }: { c: Candidate; report: Report; open: boolean; focused: boolean }) {
   const crit = new Map(report.review_contract.criteria.map((k) => [k.id, k]));
   const t = tally(c), rec = c.id === report.assessment.recommended_candidate_id;
   const firstBad = c.review.find((x) => x.result === "fail") ?? c.review.find((x) => x.result === "unknown");
@@ -177,7 +203,7 @@ function CandidateCard({ c, report, open }: { c: Candidate; report: Report; open
           ))}
         </ul>
       ) : <p className="none">Not reviewed: the run stopped before this candidate was reviewed.</p>}
-      {c.prior_work && <div className="prior"><h4>Closest prior work located</h4><p><Cite id={c.prior_work.closest_source_id} report={report} /> {report.sources.find((s) => s.id === c.prior_work!.closest_source_id)?.title} {c.prior_work.what_it_shows}</p>{c.prior_work.difference && <p><b>Difference claimed:</b> {c.prior_work.difference}</p>}</div>}
+      {!focused && <PriorWork candidate={c} report={report} />}
       {c.counterevidence.length > 0 && <div className="counter"><h4>Counterevidence and open questions</h4><ul>{c.counterevidence.map((x) => <li key={x}>{x}</li>)}</ul></div>}
       {c.supporting.length > 0 && <details className="links"><summary>Evidence linked to this candidate ({c.supporting.length})</summary><ul>{c.supporting.map((l) => <li key={l.source_id + l.reason}><Cite id={l.source_id} report={report} /> <em>{l.stance}</em> {l.reason}</li>)}</ul></details>}
       {c.proposed_test && !rec && <details className="links"><summary>Its proposed test, not run</summary><TestBody t={c.proposed_test} report={report} /></details>}
@@ -273,6 +299,7 @@ export function RunPage({ id, onHome, onNewRequest }: { id: string; onHome: () =
             <h2 id="rp-assess" className="sr">Assessment</h2>
             {focus && <p className="claim">{focus.hypothesis}</p>}
             <p className="summary">{report.assessment.summary}</p>
+            {focus && <PriorWork candidate={focus} report={report} />}
             <p className="next"><b>Next action.</b> {report.assessment.next_action}</p>
             {report.question.interpreted !== report.question.original && <p className="interp">Interpreted as: “{report.question.interpreted}”</p>}
             {(report.question.in_scope.length > 0 || report.question.out_of_scope.length > 0) && <p className="interp">{report.question.in_scope.length > 0 && <>In scope: {report.question.in_scope.join("; ")}. </>}{report.question.out_of_scope.length > 0 && <>Out of scope: {report.question.out_of_scope.join("; ")}.</>}</p>}
@@ -303,7 +330,7 @@ export function RunPage({ id, onHome, onNewRequest }: { id: string; onHome: () =
             <ol className="criteria">{report.review_contract.criteria.map((k) => <li key={k.id}><span className="kid">{k.id}</span><b>{k.name}</b><span>{k.question}</span></li>)}</ol>
             <p className="legend"><Mark result="pass" /> passed the check <Mark result="fail" /> failed it <Mark result="unknown" /> could not be assessed, never counted as a pass</p>
             {candidateGroups(report).map((g) => (
-              <div key={g.key} className="group"><h3 className="group-title">{g.title}</h3>{g.items.map((c) => <CandidateCard key={c.id} c={c} report={report} open={c.status === "passed_checks"} />)}</div>
+              <div key={g.key} className="group"><h3 className="group-title">{g.title}</h3>{g.items.map((c) => <CandidateCard key={c.id} c={c} report={report} open={c.status === "passed_checks"} focused={focus?.id === c.id} />)}</div>
             ))}
           </section>
 

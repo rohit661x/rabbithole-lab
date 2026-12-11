@@ -4,7 +4,7 @@ import { reportProblems, type RunEvent, type RunView, STOP_REASONS, validateRequ
 import { fixture, FIXTURE_IDS } from "../../src/fixtures.ts";
 import {
   addPhrase, ALPHA_LIMITS, elapsed, apiBaseFrom, CAPS, candidateGroups, cardFromPrepared, cardToRequest, checkCard, CYCLES, lastWorkingPhase,
-  mergeEvents, newCard, progress, snippets, soFar, statusLine, STOP_REASON, stopReasonText, uncertainty, willWont,
+  mergeEvents, newCard, priorComparison, progress, snippets, soFar, statusLine, STOP_REASON, stopReasonText, uncertainty, willWont,
 } from "../../src/runlogic.ts";
 
 const q = "Why do some songs get stuck in your head for hours?";
@@ -184,4 +184,24 @@ test("the fixture shows an unknown check distinctly from a fail", () => {
   const r = fixture("fixture").report!;
   const results = r.candidates.flatMap((c) => c.review.map((x) => x.result));
   assert.ok(results.includes("unknown") && results.includes("fail") && results.includes("pass"));
+});
+
+test("prior-work comparisons require inspected content and a source in the report", () => {
+  const report = fixture("fixture").report!;
+  const source = report.sources[0];
+  const candidate = { ...report.candidates[0], prior_work: {
+    closest_source_id: source.id, what_it_shows: "Recorded finding", difference: "Proposed difference",
+  } };
+  for (const access of ["abstract", "full_text"] as const) {
+    const result = priorComparison(candidate, { ...report, sources: [{ ...source, access }] });
+    assert.equal(result.finding, "Recorded finding");
+    assert.equal(result.difference, "Proposed difference");
+  }
+  const metadata = priorComparison(candidate, { ...report, sources: [{ ...source, access: "metadata" }] });
+  assert.equal(metadata.source?.id, source.id);
+  assert.equal(metadata.access, "Metadata only");
+  assert.equal(metadata.finding, undefined);
+  assert.equal(metadata.difference, undefined);
+  assert.equal(priorComparison(candidate, { ...report, sources: [] }).source, undefined);
+  assert.equal(priorComparison({ ...candidate, prior_work: null }, report).source, undefined);
 });
