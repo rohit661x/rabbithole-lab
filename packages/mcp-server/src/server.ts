@@ -1,4 +1,4 @@
-// The stdio MCP server's core: the low-level MCP Server with the four shared tools, backed by
+// The stdio MCP server's core: the low-level MCP Server with the shared tools, backed by
 // the SDK over HTTP. Kept apart from index.ts so it can be built into other hosts.
 import { Server } from "@modelcontextprotocol/sdk/server/index.js";
 import { CallToolRequestSchema, ErrorCode, ListToolsRequestSchema, McpError } from "@modelcontextprotocol/sdk/types.js";
@@ -32,6 +32,7 @@ async function wrap<T>(p: Promise<T>): Promise<Outcome<T>> {
 
 export function sdkBackend(rh: Rabbithole): ToolBackend {
   return {
+    preview: (request) => wrap(rh.runs.preview(request)),
     start: (request, key) => wrap(rh.runs.create(request, { idempotencyKey: key })),
     getRun: (id) => wrap(rh.runs.get(id)),
     getResult: async (id) => {

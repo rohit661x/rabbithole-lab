@@ -11,6 +11,7 @@ import {
   type EventPage,
   isTerminal,
   type Report,
+  type ResearchPreview,
   requestHash,
   type RunList,
   type RunView,
@@ -80,6 +81,12 @@ async function kickWorker(deps: ServiceDeps): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   await Promise.race([wake, new Promise<void>((r) => (timer = setTimeout(r, deps.wakeGraceMs ?? 250)))]);
   clearTimeout(timer);
+}
+
+/** Deliberately independent of the store, quota admission, and worker. */
+export function previewRun(body: unknown): Out<ResearchPreview> {
+  const validated = validateRequest(body);
+  return validated.ok ? ok({ mode: "preview", request: validated.request }) : err(validated.error);
 }
 
 export async function createRun(ctx: Ctx, body: unknown, idempotencyKey: string | null, client: ClientKind): Promise<Out<AcceptResponse>> {

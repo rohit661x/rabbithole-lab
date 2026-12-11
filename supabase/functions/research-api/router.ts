@@ -111,6 +111,15 @@ const ROUTES: Route[] = [
       },
     },
   },
+  {
+    pattern: /^\/v1\/runs\/preview$/,
+    methods: {
+      POST: async ({ req }) => {
+        const body = await readJson(req);
+        return body.ok ? send(svc.previewRun(body.value)) : body.res;
+      },
+    },
+  },
   { pattern: new RegExp(`^/v1/runs/${ID}$`), methods: { GET: async ({ ctx, params }) => send(await svc.getRunView(ctx, params[0])) } },
   {
     pattern: new RegExp(`^/v1/runs/${ID}/result$`),

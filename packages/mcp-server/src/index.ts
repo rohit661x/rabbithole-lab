@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// rabbithole-mcp: Rabbithole's four research tools for any MCP host that speaks stdio
+// rabbithole-mcp: Rabbithole's research tools for any MCP host that speaks stdio
 // (Claude Desktop, Cursor, Claude Code, ...).
 //
 // Env: RABBITHOLE_API_KEY (required for tool calls), RABBITHOLE_BASE_URL (optional).

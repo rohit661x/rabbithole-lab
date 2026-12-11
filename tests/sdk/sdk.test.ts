@@ -227,3 +227,18 @@ test("end to end against the real router: create, retry, wait, markdown, cancel"
     await srv.close();
   }
 });
+
+
+test("a preview retries only the preview endpoint and sends no idempotency key", async () => {
+  const { fetch, seen } = scripted([new TypeError("reset"), ok({ mode: "preview", request: { question: QUESTION } })]);
+  const draft = await client(fetch).runs.preview({ question: QUESTION });
+  assert.equal(draft.mode, "preview");
+  assert.equal(seen.length, 2);
+  for (const attempt of seen) {
+    assert.equal(attempt.url, "https://api.test/v1/runs/preview");
+    assert.equal(attempt.method, "POST");
+    assert.equal(attempt.headers.authorization, "Bearer rh_live_test");
+    assert.equal(attempt.headers["idempotency-key"], undefined);
+    assert.deepEqual(attempt.body, { question: QUESTION });
+  }
+});

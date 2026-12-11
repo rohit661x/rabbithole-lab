@@ -211,6 +211,68 @@
         }
       }
     },
+    "/v1/runs/preview": {
+      "post": {
+        "tags": [
+          "runs"
+        ],
+        "operationId": "previewRun",
+        "summary": "Validate a draft research request",
+        "description": "Applies the same request rules and defaults as launch. No run, job, reservation or model call is created. Capacity and quota are checked only at launch.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResearchRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Validated draft and effective limits",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResearchPreview"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: malformed parameter or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized: missing, invalid, expired or revoked credential",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "unsupported_constraint: the requested evidence, sources or limits are unavailable",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/runs/{run_id}": {
       "get": {
         "tags": [
@@ -968,6 +1030,114 @@
           "question"
         ],
         "additionalProperties": false
+      },
+      "ResearchPreview": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "const": "preview"
+          },
+          "request": {
+            "type": "object",
+            "properties": {
+              "question": {
+                "type": "string"
+              },
+              "context": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "constraints": {
+                "type": "object",
+                "properties": {
+                  "in_scope": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "out_of_scope": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "allowed_sources": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "arxiv",
+                        "openalex",
+                        "crossref",
+                        "pubmed"
+                      ]
+                    }
+                  },
+                  "evidence_access": {
+                    "const": "abstracts"
+                  },
+                  "include_datasets": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "in_scope",
+                  "out_of_scope",
+                  "allowed_sources",
+                  "evidence_access",
+                  "include_datasets"
+                ]
+              },
+              "budget": {
+                "type": "object",
+                "properties": {
+                  "max_cost_usd": {
+                    "type": "string"
+                  },
+                  "max_duration_seconds": {
+                    "type": "integer"
+                  },
+                  "max_cycles": {
+                    "type": "integer"
+                  },
+                  "max_searches": {
+                    "type": "integer"
+                  }
+                },
+                "required": [
+                  "max_cost_usd",
+                  "max_duration_seconds",
+                  "max_cycles",
+                  "max_searches"
+                ]
+              },
+              "metadata": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "question",
+              "context",
+              "constraints",
+              "budget",
+              "metadata"
+            ]
+          }
+        },
+        "required": [
+          "mode",
+          "request"
+        ]
       },
       "AcceptResponse": {
         "type": "object",

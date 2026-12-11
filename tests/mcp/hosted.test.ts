@@ -68,7 +68,7 @@ test("GET and DELETE are 405; missing credential is 401 before any JSON-RPC", as
 test("tools/list returns the shared definitions verbatim", async () => {
   const { call } = await setup();
   const r = await rpc(call, "tools/list");
-  assert.deepEqual(r.body.result.tools, MCP_TOOLS.map((t) => ({ name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema })));
+  assert.deepEqual(r.body.result.tools, MCP_TOOLS);
 });
 
 test("start, poll, not-ready, result summary/markdown/json, cancel", async () => {

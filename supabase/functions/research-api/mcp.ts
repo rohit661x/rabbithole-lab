@@ -25,6 +25,7 @@ const validId = (v: unknown): v is string | number => typeof v === "string" || (
 /** The tool backend for one authenticated caller: the service, scoped to their workspace. */
 export function serviceBackend(ctx: svc.Ctx): ToolBackend {
   return {
+    preview: async (request) => svc.previewRun(request),
     start: (request, key) => svc.createRun(ctx, request, key, "mcp"),
     getRun: (id) => svc.getRunView(ctx, id),
     getResult: async (id) => {
