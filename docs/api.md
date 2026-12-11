@@ -175,6 +175,10 @@ Retry only retryable errors, with backoff. Unknown routes are `404 not_found`; a
 
 The API also answers under `/api/v1/...` when reached through a proxy that forwards that path. CORS allows any origin with `Authorization`, `Content-Type`, `Idempotency-Key` and `X-Rabbithole-Client`.
 
+### Replace a rejected connector key
+
+In **Connect your agent**, **Test connection** sends an authenticated MCP `tools/list` request. If the server rejects the credential, the page hides the displayed secret. Choose **Set up a replacement**, enter a key name and select **Create key**. Copy the new key to your agent’s private configuration and test it. Replacing the displayed key leaves any existing keys in your workspace under your control. Revoke the old key explicitly if it is still active. If the connection was interrupted, retry discovery with the displayed key.
+
 ## Lifecycle
 
 A run has four separate facts. Do not collapse them.

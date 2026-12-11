@@ -26,14 +26,13 @@ const TAB_NOTE: Record<(typeof TABS)[number][0], string> = {
   sdk: "Build the SDK from the repository and set RABBITHOLE_API_KEY. This example previews your question and spending cap for free.",
 };
 
-const RESULT_MESSAGE: Record<ConnectionResult, string> = {
+const RESULT_MESSAGE: Record<Exclude<ConnectionResult, "denied">, string> = {
   verified: `Key accepted. The hosted MCP server returned all ${MCP_TOOLS.length} research tools. Finish setup in your client below.`,
-  denied: "The server rejected this key. Check whether it was revoked, or create a replacement.",
   unreachable: "Could not reach the hosted MCP server. Check your connection and try again.",
   unexpected: "The server returned an unexpected tool list. Try again before configuring your client.",
 };
 
-function ConnectionCheck({ apiKey }: { apiKey: string }) {
+function ConnectionCheck({ apiKey, onDenied }: { apiKey: string; onDenied: () => void }) {
   const [message, setMessage] = useState("List the hosted MCP tools with this key. Checking is free.");
   const [checking, setChecking] = useState(false);
   const pending = useRef<AbortController | null>(null);
@@ -47,7 +46,9 @@ function ConnectionCheck({ apiKey }: { apiKey: string }) {
     const timeout = window.setTimeout(() => controller.abort(), 10000);
     try {
       const result = await checkAgentConnection(API_BASE, apiKey, controller.signal);
-      if (pending.current === controller) setMessage(RESULT_MESSAGE[result]);
+      if (pending.current !== controller) return;
+      if (result === "denied") onDenied();
+      else setMessage(RESULT_MESSAGE[result]);
     } finally {
       window.clearTimeout(timeout);
       if (pending.current === controller) { pending.current = null; setChecking(false); }
@@ -59,7 +60,19 @@ function ConnectionCheck({ apiKey }: { apiKey: string }) {
   </div>;
 }
 
-function Keys({ fresh, onCreated, onRevoked }: { fresh: NewApiKey | null; onCreated: (k: NewApiKey) => void; onRevoked: (id: string) => void }) {
+type KeySetup = { fresh: NewApiKey | null; recovery: string };
+
+function Keys() {
+  const [{ fresh, recovery }, setSetup] = useState<KeySetup>({ fresh: null, recovery: "" });
+  const nameInput = useRef<HTMLInputElement>(null);
+  const replacementButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    // Removing the tested or revoked key can leave keyboard focus on the document.
+    if (recovery && document.activeElement === document.body) replacementButton.current?.focus();
+  }, [recovery]);
+  const retireDisplayedKey = (id: string, reason: string) => {
+    setSetup((shown) => shown.fresh?.id === id ? { fresh: null, recovery: reason } : shown);
+  };
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [name, setName] = useState("My agent");
   const [busy, setBusy] = useState(false), [note, setNote] = useState("");
@@ -81,13 +94,24 @@ function Keys({ fresh, onCreated, onRevoked }: { fresh: NewApiKey | null; onCrea
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setNote("");
-    try { const k = await api.createKey(name.trim() || "My agent"); onCreated(k); setKeys((ks) => [{ id: k.id, prefix: k.prefix, name: k.name, created_at: k.created_at, last_used_at: null, revoked_at: null }, ...ks.filter((x) => x.id !== k.id)]); }
+    try {
+      const k = await api.createKey(name.trim() || "My agent");
+      setSetup({ fresh: k, recovery: "" });
+      setKeys((ks) => [{ id: k.id, prefix: k.prefix, name: k.name, created_at: k.created_at, last_used_at: null, revoked_at: null }, ...ks.filter((x) => x.id !== k.id)]);
+    }
     catch (err) { setNote(err instanceof ApiFailure ? err.message : "Could not create a key. Try again."); }
     finally { setBusy(false); }
   };
   const revoke = async (id: string) => {
     setNote("");
-    try { await api.revokeKey(id); revoked.current.add(id); onRevoked(id); setKeys((ks) => ks.filter((k) => k.id !== id)); setRevoking(null); setNote("Key revoked. Agents using it lose access now."); }
+    try {
+      await api.revokeKey(id);
+      revoked.current.add(id);
+      retireDisplayedKey(id, "This key was revoked.");
+      setKeys((ks) => ks.filter((k) => k.id !== id));
+      setRevoking(null);
+      setNote("Key revoked. Agents using it lose access now.");
+    }
     catch (err) { setNote(err instanceof ApiFailure ? err.message : "Could not revoke the key. Try again."); }
   };
   return (
@@ -95,14 +119,18 @@ function Keys({ fresh, onCreated, onRevoked }: { fresh: NewApiKey | null; onCrea
       <h3>1. Create an API key</h3>
       <form className="key-form" onSubmit={create}>
         <label htmlFor="key-name">Key name</label>
-        <input id="key-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
+        <input ref={nameInput} id="key-name" value={name} maxLength={60} onChange={(e) => setName(e.target.value)} />
         <button disabled={busy}>{busy ? "Creating" : "Create key"}</button>
       </form>
+      {recovery && <div className="connection-check">
+        <p className="fine" role="status">{recovery} Create a key and update the credential in your agent.</p>
+        <button type="button" ref={replacementButton} className="copy" onClick={() => { nameInput.current?.focus(); nameInput.current?.select(); }}>Set up a replacement</button>
+      </div>}
       {fresh && (
-        <div className="fresh">
+        <div className="fresh" key={fresh.id}>
           <p className="warn"><b>Copy this key now.</b> It is shown once. After you leave this page only its prefix is visible, and nobody can recover it.</p>
           <div className="secret"><code>{fresh.key}</code><Copy text={fresh.key} label="Copy the API key" /></div>
-          <ConnectionCheck key={fresh.id} apiKey={fresh.key} />
+          <ConnectionCheck apiKey={fresh.key} onDenied={() => retireDisplayedKey(fresh.id, "The server rejected this key.")} />
         </div>
       )}
       {keys.length > 0 && (
@@ -124,7 +152,6 @@ function Keys({ fresh, onCreated, onRevoked }: { fresh: NewApiKey | null; onCrea
 }
 
 export function Connect() {
-  const [fresh, setFresh] = useState<NewApiKey | null>(null);
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("claude");
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
   const s = snippets(API_BASE);
@@ -159,7 +186,7 @@ export function Connect() {
         <ul className="alpha-limits" aria-label="Alpha limits">{ALPHA_LIMITS.map((l) => <li key={l}>{l}</li>)}</ul>
       </div>
       <div className="agents-setup">
-        <Keys fresh={fresh} onCreated={setFresh} onRevoked={(id) => setFresh((key) => key?.id === id ? null : key)} />
+        <Keys />
         <div className="snips">
           <h3>2. Add Rabbithole to your agent</h3>
           <div className="snip-tabs" role="tablist" aria-label="Setup instructions">
