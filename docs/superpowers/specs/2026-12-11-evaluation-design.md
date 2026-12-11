@@ -137,6 +137,17 @@ Each is scored by lift and lift per dollar against the full system.
   - Citations and external test runs stay empty until a follow-up survey exists.
 - **The forward benchmark uses only launches whose owner opted in**, through a checkbox on the request card. Opted-out sessions are never scored.
 
+## Keeping obvious ideas from scoring as wins (built 2026-12-11)
+
+Anticipation alone rewards the obvious next step, which many groups publish. The headline is therefore "anticipated and not obvious":
+
+- An anticipated proposal is **restated** when the frozen pre-cutoff input already had its mechanism and test.
+- It is **obvious** when at least 2 of at least 5 independent plain-prompt samples for the same curiosity (and at least 20% of them) reach the same later paper.
+- Only the rest are wins. Lift and lift per dollar are reported on wins, next to the raw anticipation numbers.
+- The same rule applies to every arm, the samples are reviewed blind with the proposals, and the thresholds are hashed into the freeze.
+
+Considered and not chosen: weighting by the later paper's citations (rewards hype and needs years), expert novelty ratings (slow, and AI judges of novelty are unreliable), and comparing proposal texts for similarity (a fuzzy judge that can be gamed by wording). Details in [`docs/historical-control.md`](../../historical-control.md).
+
 ## Left to the builder
 
 - The seed count, the strata and the persona prompts.

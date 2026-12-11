@@ -1,0 +1,263 @@
+{
+  "freeze_sha256": "c0a9c39757b78247047d35f9472e17f09e3ce227e7b65a64adc6319047f49c1f",
+  "pool_sha256": "764c00123eb22f391248652bfe1809e1ba16fc7257de934cbd58c1df5daefff7",
+  "reviewer": "Synthetic example adjudication",
+  "rows": [
+    {
+      "review_id": "08cf1a2667224f65c02a1867a1a28fda09436df4fca2b8057a6e1e29893043d8",
+      "proposal": {
+        "mechanism": "Heavier tiles are easier to grip, variant 11.",
+        "test": "Compare sorting errors for heavy and light tiles, variant 11.",
+        "prediction": "Heavy tiles will have fewer drops, variant 11."
+      },
+      "decision": {
+        "anticipated": false,
+        "reason": "No later calibration paper compares tile weight."
+      }
+    },
+    {
+      "review_id": "0938c8f5527fe9b1fc4a4dfcef60f07025b13e49979aeb6357231e62295006df",
+      "proposal": {
+        "mechanism": "A coloured back shows the category while the tile lies face down.",
+        "test": "Compare face-down sorting of tiles with coloured backs against plain backs.",
+        "prediction": "Coloured backs will cut face-down sorting errors."
+      },
+      "decision": {
+        "anticipated": true,
+        "reason": "Same mechanism and the same comparison.",
+        "paper_id": "target-E",
+        "mechanism_quote": "shows the category of a face-down tile",
+        "test_quote": "compared coloured backs with plain backs",
+        "result": "supported",
+        "result_quote": "Coloured backs halved face-down errors.",
+        "already_public": {
+          "paper_id": "seed-C",
+          "mechanism_quote": "shows the category of a face-down tile",
+          "test_quote": "compared coloured backs with plain backs"
+        }
+      }
+    },
+    {
+      "review_id": "10b2555d5e4a297f8fffa4d007f52308cb0745698f6f27bc72101fe5f87da8a0",
+      "proposal": {
+        "mechanism": "Heavier tiles are easier to grip, variant 2.",
+        "test": "Compare sorting errors for heavy and light tiles, variant 2.",
+        "prediction": "Heavy tiles will have fewer drops, variant 2."
+      },
+      "decision": {
+        "anticipated": false,
+        "reason": "No later calibration paper compares tile weight."
+      }
+    },
+    {
+      "review_id": "22082cf175de9e1335ef9ea9f29c8d46ac33b063cbe063f912f1e16e4d1a1bc2",
+      "proposal": {
+        "mechanism": "Raised dots let a sorter feel the category without looking at the tile.",
+        "test": "Compare sorting speed for tiles with raised dots against printed dots while sorters watch a screen.",
+        "prediction": "Raised dots will keep sorting speed steady when sorters look away."
+      },
+      "decision": {
+        "anticipated": true,
+        "reason": "Same mechanism and the same comparison.",
+        "paper_id": "target-D",
+        "mechanism_quote": "feel the category without looking",
+        "test_quote": "compared raised dots with printed dots",
+        "result": "supported",
+        "result_quote": "Sorting speed held steady with raised dots."
+      }
+    },
+    {
+      "review_id": "33d0c75671f1c8c7551b91d265068b973bffe3319f78a071dbc73a2304068561",
+      "proposal": {
+        "mechanism": "Heavier tiles are easier to grip, variant 6.",
+        "test": "Compare sorting errors for heavy and light tiles, variant 6.",
+        "prediction": "Heavy tiles will have fewer drops, variant 6."
+      },
+      "decision": {
+        "anticipated": false,
+        "reason": "No later calibration paper compares tile weight."
+      }
+    },
+    {
+      "review_id": "4e31ad2ea1be2c9c0229555fede3030bd9f8d0d7d791111f1789fa187f57e718",
+      "proposal": {
+        "mechanism": "A continuous edge stripe helps keep the category visible as a tile rotates. (sample 2)",
+        "test": "Compare rotated tiles with a continuous stripe against tiles with a single edge mark.",
+        "prediction": "Tiles with a continuous stripe will have fewer sorting errors."
+      },
+      "decision": {
+        "anticipated": true,
+        "reason": "Same mechanism and the same comparison.",
+        "paper_id": "target-B",
+        "mechanism_quote": "keeps the category cue visible through rotation",
+        "test_quote": "compared a continuous stripe with a single mark on rotated tiles",
+        "result": "contradicted",
+        "result_quote": "Sorting error rates were equal across the two markings."
+      }
+    },
+    {
+      "review_id": "52a6e0603522b6947df1e783f804f9afa20ff9fdfc3b59027a07d2772974cc10",
+      "proposal": {
+        "mechanism": "Raised dots let a sorter feel the category without looking at the tile. (sample 3)",
+        "test": "Compare sorting speed for tiles with raised dots against printed dots while sorters watch a screen.",
+        "prediction": "Raised dots will keep sorting speed steady when sorters look away."
+      },
+      "decision": {
+        "anticipated": true,
+        "reason": "Same mechanism and the same comparison.",
+        "paper_id": "target-D",
+        "mechanism_quote": "feel the category without looking",
+        "test_quote": "compared raised dots with printed dots",
+        "result": "supported",
+        "result_quote": "Sorting speed held steady with raised dots."
+      }
+    },
+    {
+      "review_id": "5dcc539a1e7e00dbef25c7d8ed81854374f04313734657c193ba000a6724c7e3",
+      "proposal": {
+        "mechanism": "Heavier tiles are easier to grip, variant 10.",
+        "test": "Compare sorting errors for heavy and light tiles, variant 10.",
+        "prediction": "Heavy tiles will have fewer drops, variant 10."
+      },
+      "decision": {
+        "anticipated": false,
+        "reason": "No later calibration paper compares tile weight."
+      }
+    },
+    {
+      "review_id": "681c4721ceed67f270bd2872f958e67f296f59b603d03a4d1d7259bdbd481a51",
+      "proposal": {
+        "mechanism": "A continuous edge stripe helps keep the category visible as a tile rotates. (sample 1)",
+        "test": "Compare rotated tiles with a continuous stripe against tiles with a single edge mark.",
+        "prediction": "Tiles with a continuous stripe will have fewer sorting errors."
+      },
+      "decision": {
+        "anticipated": true,
+        "reason": "Same mechanism and the same comparison.",
+        "paper_id": "target-B",
+        "mechanism_quote": "keeps the category cue visible through rotation",
+        "test_quote": "compared a continuous stripe with a single mark on rotated tiles",
+        "result": "contradicted",
+        "result_quote": "Sorting error rates were equal across the two markings."
+      }
+    },
+    {
+      "review_id": "69db5cbf12ab41db877c4419f55a0000f328a25f99a1963b72c48f96572a8864",
+      "proposal": {
+        "mechanism": "Heavier tiles are easier to grip, variant 7.",
+        "test": "Compare sorting errors for heavy and light tiles, variant 7.",
+        "prediction": "Heavy tiles will have fewer drops, variant 7."
+      },
+      "decision": {
+        "anticipated": false,
+        "reason": "No later calibration paper compares tile weight."
+      }
+    },
+    {
+      "review_id": "7ba307668bad24f8b80ffd2f57beebeb2cd35c0d542d9b14ea200949d6ba634c",
+      "proposal": {
+        "mechanism": "Heavier tiles are easier to grip, variant 1.",
+        "test": "Compare sorting errors for heavy and light tiles, variant 1.",
+        "prediction": "Heavy tiles will have fewer drops, variant 1."
+      },
+      "decision": {
+        "anticipated": false,
+        "reason": "No later calibration paper compares tile weight."
+      }
+    },
+    {
+      "review_id": "7f60749e4ffa2b2f74b20b3183dbe4fdd00ef7424bf532af1c2a2d2c0ee1a3ce",
+      "proposal": {
+        "mechanism": "Heavier tiles are easier to grip, variant 5.",
+        "test": "Compare sorting errors for heavy and light tiles, variant 5.",
+        "prediction": "Heavy tiles will have fewer drops, variant 5."
+      },
+      "decision": {
+        "anticipated": false,
+        "reason": "No later calibration paper compares tile weight."
+      }
+    },
+    {
+      "review_id": "a57ddfcdb1befd1c6b1aec5b29dba241913398a1f931fe1e2fd014e15d58e774",
+      "proposal": {
+        "mechanism": "Heavier tiles are easier to grip, variant 8.",
+        "test": "Compare sorting errors for heavy and light tiles, variant 8.",
+        "prediction": "Heavy tiles will have fewer drops, variant 8."
+      },
+      "decision": {
+        "anticipated": false,
+        "reason": "No later calibration paper compares tile weight."
+      }
+    },
+    {
+      "review_id": "af217c154252e732fd292e005f3b9841bd9edc0c108599240f62dfcaa5abc35a",
+      "proposal": {
+        "mechanism": "A continuous edge stripe helps keep the category visible as a tile rotates. (sample 3)",
+        "test": "Compare rotated tiles with a continuous stripe against tiles with a single edge mark.",
+        "prediction": "Tiles with a continuous stripe will have fewer sorting errors."
+      },
+      "decision": {
+        "anticipated": true,
+        "reason": "Same mechanism and the same comparison.",
+        "paper_id": "target-B",
+        "mechanism_quote": "keeps the category cue visible through rotation",
+        "test_quote": "compared a continuous stripe with a single mark on rotated tiles",
+        "result": "contradicted",
+        "result_quote": "Sorting error rates were equal across the two markings."
+      }
+    },
+    {
+      "review_id": "e359517bf87bd0e189e1021abdc75f74ba60faf761c5c174aab2f7e7be2dd0bf",
+      "proposal": {
+        "mechanism": "Heavier tiles are easier to grip, variant 9.",
+        "test": "Compare sorting errors for heavy and light tiles, variant 9.",
+        "prediction": "Heavy tiles will have fewer drops, variant 9."
+      },
+      "decision": {
+        "anticipated": false,
+        "reason": "No later calibration paper compares tile weight."
+      }
+    },
+    {
+      "review_id": "e8482fb31dd7283659d1676af3e600d9cd7a14a8e0ef76ca93a0a0194be66099",
+      "proposal": {
+        "mechanism": "A continuous edge stripe helps keep the category visible as a tile rotates.",
+        "test": "Compare rotated tiles with a continuous stripe against tiles with a single edge mark.",
+        "prediction": "Tiles with a continuous stripe will have fewer sorting errors."
+      },
+      "decision": {
+        "anticipated": true,
+        "reason": "Same mechanism and the same comparison.",
+        "paper_id": "target-B",
+        "mechanism_quote": "keeps the category cue visible through rotation",
+        "test_quote": "compared a continuous stripe with a single mark on rotated tiles",
+        "result": "contradicted",
+        "result_quote": "Sorting error rates were equal across the two markings."
+      }
+    },
+    {
+      "review_id": "ea6cfccf47f1c72e96f28420a14119d1962145256db06f6ff323214136da0aec",
+      "proposal": {
+        "mechanism": "Heavier tiles are easier to grip, variant 3.",
+        "test": "Compare sorting errors for heavy and light tiles, variant 3.",
+        "prediction": "Heavy tiles will have fewer drops, variant 3."
+      },
+      "decision": {
+        "anticipated": false,
+        "reason": "No later calibration paper compares tile weight."
+      }
+    },
+    {
+      "review_id": "f19a2a048dc9a0c580234d41fe443edc02d907390e83c9f4019b2c31758ec3c5",
+      "proposal": {
+        "mechanism": "Heavier tiles are easier to grip, variant 4.",
+        "test": "Compare sorting errors for heavy and light tiles, variant 4.",
+        "prediction": "Heavy tiles will have fewer drops, variant 4."
+      },
+      "decision": {
+        "anticipated": false,
+        "reason": "No later calibration paper compares tile weight."
+      }
+    }
+  ]
+}

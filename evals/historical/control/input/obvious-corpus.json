@@ -1,0 +1,29 @@
+{
+  "papers": [
+    {
+      "id": "seed-A",
+      "title": "Synthetic note on classifying plain tiles",
+      "version": {
+        "date": "2026-03-31",
+        "url": "https://calibration.invalid/seed-A/v1",
+        "excerpts": [
+          "People sort square tiles into two bins by an edge marking."
+        ]
+      },
+      "other_releases": []
+    },
+    {
+      "id": "seed-C",
+      "title": "Synthetic note on face-down tiles",
+      "version": {
+        "date": "2026-02-10",
+        "url": "https://calibration.invalid/seed-C/v1",
+        "excerpts": [
+          "A coloured back shows the category of a face-down tile.",
+          "We compared coloured backs with plain backs in face-down sorting."
+        ]
+      },
+      "other_releases": []
+    }
+  ]
+}
