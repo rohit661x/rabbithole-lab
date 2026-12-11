@@ -52,10 +52,13 @@ To exercise the prototype before launching research, run the offline evidence au
 
 ```sh
 npm run --silent eval:offline
+npm run --silent eval:historical-control
 node scripts/prelaunch-smoke.mjs
 ```
 
 The frontend journeys, verification steps and version-control restore points are in the [prototype release plan](docs/superpowers/plans/2026-12-11-prototype-release.md).
+
+See the [production verification record](docs/releases/2026-12-11-prelaunch.md) for the observed results, or [test the packaged SDK and local MCP server](docs/packaged-clients.md) in a fresh consumer.
 
 ```sh
 npm ci
