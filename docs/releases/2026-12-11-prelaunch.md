@@ -57,3 +57,21 @@ The follow-up fixes a reproducible failure on Linux. An empty npm cache populate
 - The local test suite passed all 280 tests with test-file concurrency set to two. Frontend type checking, the production frontend build, SDK and MCP builds, the offline report audit and the six historical calibration checks passed. No research provider participated.
 - The workflow runs the clean consumer check on Ubuntu with Node 22. A successful `checks` job on the revision records the CI result. [Reproduce the package check](../packaged-clients.md)
 - To undo the checkpoint in a fresh branch from current main, run `git revert -m 1 <checkpoint-merge-sha>`, test the result and merge through a pull request. The original v2 tag preserves the full tree from before the change. This checkpoint changes CI, the test harness and documentation. It requires no database or function migration.
+
+## Browser journey checkpoint
+
+The Ubuntu `checks` job opens the built frontend in Chromium at phone and desktop widths. It exercises keyboard navigation in the agent connector, opens the recorded earworm report, downloads its Markdown and returns to the homepage. A separate request-card check types a question, simulates a guest signup and a rejected preview, then retries. It requires the editor to retain the question and submit the identical draft twice. The test serves `dist/` on loopback and uses synthetic configuration. It needs no account or model credentials.
+
+To reproduce from a fresh checkout on Linux, run these commands at the repository root. The install commands download the project dependencies and the pinned Playwright build of Chromium.
+
+```sh
+npm ci
+VITE_SUPABASE_URL=https://placeholder.supabase.co VITE_SUPABASE_KEY=placeholder npm run build
+browser_env=$(mktemp -d)
+python3 -m venv "$browser_env"
+"$browser_env/bin/python" -m pip install -r scripts/browser-requirements.txt
+"$browser_env/bin/python" -m playwright install --with-deps --only-shell chromium
+"$browser_env/bin/python" scripts/check-browser.py
+```
+
+If Chromium is already installed, set `CHROMIUM_PATH` to its absolute executable path for the last command and skip the Playwright browser installation. CI uses Playwright’s pinned browser. A successful **Exercise the public lab journey in Chromium** step on a revision records this local browser result. Production alias checks are recorded separately.

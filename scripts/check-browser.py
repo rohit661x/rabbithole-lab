@@ -1,0 +1,117 @@
+"""Smoke-test a production build made with the CI placeholder Supabase URL."""
+
+import os
+import threading
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from playwright.sync_api import expect, sync_playwright
+
+from browser_preview import check_preview
+
+DIST = Path(__file__).resolve().parents[1] / "dist"
+QUESTION = "Why do some songs get stuck in your head?"
+
+
+class StaticFiles(SimpleHTTPRequestHandler):
+    def log_message(self, format, *args):
+        pass
+
+
+def make_page(context, origin, failures):
+    """Fence all traffic before creating the page; journeys may add exact local fakes."""
+    def intercept(route):
+        request = route.request
+        url = urlsplit(request.url)
+        if request.method == "GET":
+            if (url.scheme, url.netloc) == ("http", urlsplit(origin).netloc) and (
+                url.path in ("/", "/index.html", "/icon.svg", "/favicon.ico")
+                or url.path.startswith("/assets/")
+            ):
+                return route.continue_()
+            if url.scheme == "https" and url.netloc == "fonts.googleapis.com" and request.resource_type == "stylesheet":
+                return route.fulfill(content_type="text/css", body="")
+            if (url.scheme, url.netloc, url.path) == ("https", "placeholder.supabase.co", "/rest/v1/runs") and not urlsplit(request.frame.url).query:
+                return route.fulfill(json=[])
+        failures.append(f"Unexpected {request.method} {url.netloc}{url.path}")
+        route.abort()
+
+    def intercept_socket(socket):
+        url = urlsplit(socket.url)
+        if (url.scheme, url.netloc, url.path) != ("wss", "placeholder.supabase.co", "/realtime/v1/websocket") or urlsplit(page.url).query:
+            failures.append(f"Unexpected WebSocket {url.netloc}{url.path}")
+        # A routed socket stays local unless connect_to_server is explicitly called.
+
+    context.route("**/*", intercept)
+    context.route_web_socket("**/*", intercept_socket)
+    page = context.new_page()
+    page.on("pageerror", lambda error: failures.append(f"Page error: {error}"))
+    return page
+
+
+def check_journey(browser, origin, width):
+    context = browser.new_context(viewport={"width": width, "height": 900},
+                                  reduced_motion="reduce", service_workers="block")
+    failures = []
+    page = make_page(context, origin, failures)
+    try:
+        page.goto(origin)
+        topic = page.get_by_label("What are you curious about?")
+        expect(topic).to_be_visible()
+        connector = page.get_by_role("link", name="Connect your agent", exact=True)
+        connector.focus()
+        connector.press("Enter")
+        expect(page).to_have_url(origin + "/#agents")
+        expect(page.get_by_role("heading", name="Connect your agent")).to_be_in_viewport()
+        page.get_by_role("tab", name="Claude Code").press("ArrowRight")
+        expect(page.get_by_role("tab", name="MCP config")).to_be_focused()
+        expect(page.get_by_role("tabpanel", name="MCP config")).to_be_visible()
+        sample = page.get_by_role("link", name="Explore the earworm sample report")
+        sample.click()
+        expect(page).to_have_url(origin + "/?example=earworms")
+        expect(page.get_by_role("heading", name=QUESTION, exact=True)).to_be_visible()
+        expect(page.get_by_text("Usage and costs are illustrative.", exact=False)).to_be_visible()
+        with page.expect_download() as pending:
+            page.get_by_role("button", name="Download Markdown").click()
+        download = pending.value
+        if download.suggested_filename != "rabbithole-example-earworms.md":
+            raise AssertionError(f"Unexpected report filename: {download.suggested_filename}")
+        content = download.path().read_text(encoding="utf-8")
+        if QUESTION not in content or "Inner Voice Fit" not in content:
+            raise AssertionError("Downloaded Markdown is missing the sample question or its candidate")
+        page.get_by_role("link", name="Back to homepage").click()
+        expect(page).to_have_url(origin + "/#get-title")
+        expect(topic).to_be_visible()
+    finally:
+        context.close()
+        if failures:
+            raise AssertionError("\n".join(failures))
+    print(f"PASS {width}px: connector, public report, Markdown export, return home")
+
+
+def main():
+    if not (DIST / "index.html").is_file():
+        raise SystemExit("Build the frontend with the CI placeholder settings first.")
+    handler = partial(StaticFiles, directory=str(DIST))
+    with ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
+        thread = threading.Thread(target=server.serve_forever)
+        thread.start()
+        try:
+            with sync_playwright() as playwright:
+                browser = playwright.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"))
+                try:
+                    origin = f"http://127.0.0.1:{server.server_port}"
+                    for width in (390, 1440):
+                        check_journey(browser, origin, width)
+                    check_preview(browser, origin, make_page)
+                finally:
+                    browser.close()
+        finally:
+            server.shutdown()
+            thread.join()
+
+
+if __name__ == "__main__":
+    main()
