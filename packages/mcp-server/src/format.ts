@@ -1,4 +1,4 @@
-// Tool argument parsing and result formatting for the four Rabbithole MCP tools.
+// Tool argument parsing and result formatting for the Rabbithole MCP tools.
 // Shared verbatim by the stdio server (backed by the SDK) and the hosted /mcp endpoint
 // (backed by the research service), so every host sees the same text and the same structure.
 // Pure and dependency-free apart from the contracts.
@@ -10,6 +10,8 @@ import {
   type Phase,
   renderReportMarkdown,
   type Report,
+  RESEARCH_TOOL_INPUT,
+  type ResearchPreview,
   type ResearchRequest,
   type RunView,
   type UsageSnapshot,
@@ -34,25 +36,25 @@ function onlyKnown(args: Record<string, unknown>, known: string[]): ApiError | n
   return extra.length ? apiError("invalid_request", `unknown argument "${extra[0]}" (allowed: ${known.join(", ")})`) : null;
 }
 
-const START_ARGS = ["question", "context", "in_scope", "out_of_scope", "allowed_sources", "include_datasets", "max_cost_usd", "max_cycles", "idempotency_key"];
+const START_ARGS = Object.keys(RESEARCH_TOOL_INPUT.properties);
 
-/** rabbithole_start_research arguments -> a ResearchRequest. Full validation happens in validateRequest on the server. */
+/** Preview/start research tool arguments -> a ResearchRequest. Full validation happens in validateRequest on the server. */
 export function parseStartArgs(args: unknown): Parsed<{ request: ResearchRequest; idempotency_key: string | null }> {
   if (!isObj(args)) return { ok: false, error: apiError("invalid_request", "arguments must be an object with at least a question.") };
   const bad = onlyKnown(args, START_ARGS);
   if (bad) return { ok: false, error: bad };
   const request: Record<string, unknown> = { question: args.question };
   if (args.context !== undefined) request.context = args.context;
+  if (args.metadata !== undefined) request.metadata = args.metadata;
   const constraints: Record<string, unknown> = {};
-  for (const k of ["in_scope", "out_of_scope", "allowed_sources", "include_datasets"]) if (args[k] !== undefined) constraints[k] = args[k];
+  for (const k of ["in_scope", "out_of_scope", "allowed_sources", "evidence_access", "include_datasets"]) if (args[k] !== undefined) constraints[k] = args[k];
   if (Object.keys(constraints).length) request.constraints = constraints;
   const budget: Record<string, unknown> = {};
-  if (args.max_cost_usd !== undefined) budget.max_cost_usd = args.max_cost_usd;
-  if (args.max_cycles !== undefined) budget.max_cycles = args.max_cycles;
+  for (const k of ["max_cost_usd", "max_cycles", "max_duration_seconds", "max_searches"]) if (args[k] !== undefined) budget[k] = args[k];
   if (Object.keys(budget).length) request.budget = budget;
   const key = args.idempotency_key;
-  if (key !== undefined && (typeof key !== "string" || !key.trim() || key.length > 200)) {
-    return { ok: false, error: apiError("invalid_request", "idempotency_key must be a non-empty string of at most 200 characters.") };
+  if (key !== undefined && (typeof key !== "string" || !key.trim() || key.length > 200 || /[^\x20-\x7e]/.test(key.trim()))) {
+    return { ok: false, error: apiError("invalid_request", "idempotency_key must contain 1 to 200 printable ASCII characters.") };
   }
   return { ok: true, request: request as unknown as ResearchRequest, idempotency_key: typeof key === "string" ? key.trim() : null };
 }
@@ -86,6 +88,18 @@ const result = (text: string, structuredContent: Record<string, unknown>): ToolR
 export function errorResult(e: ApiError): ToolResult {
   const hint = e.retryable ? " This is temporary; retry the same call." : "";
   return { content: [{ type: "text", text: `Error ${e.code}: ${e.message}${hint}` }], structuredContent: { error: e }, isError: true };
+}
+
+export function previewResult(preview: ResearchPreview): ToolResult {
+  const { request } = preview;
+  const { max_cost_usd, max_duration_seconds, max_cycles, max_searches } = request.budget;
+  const text = [
+    `Valid draft: ${request.question}`,
+    `Sources: ${request.constraints.allowed_sources.join(", ")}. Evidence depth: ${request.constraints.evidence_access}.`,
+    `Limits: $${max_cost_usd}, ${max_duration_seconds} seconds, ${max_cycles} cycles, ${max_searches} searches.`,
+    "Preview only. No run started or budget reserved. Quota and capacity are checked at launch.",
+  ].join("\n");
+  return result(text, { ...preview });
 }
 
 export function startedResult(a: AcceptResponse, idempotency_key: string | null): ToolResult {

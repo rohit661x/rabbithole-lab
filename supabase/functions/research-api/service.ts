@@ -11,15 +11,17 @@ import {
   type EventPage,
   isTerminal,
   type Report,
+  type ResearchPreview,
   requestHash,
   type RunList,
+  type RunTelemetry,
   type RunView,
   type UsageSnapshot,
   validateRequest,
 } from "../../../packages/contracts/src/index.ts";
 import type { RunStore } from "../_shared/execution/port.ts";
 import { generateApiKey, sha256Hex } from "../_shared/http/auth.ts";
-import { type LinkBases, pollAfter, toAccept, toListItem, toRunView, usageSnapshot } from "./views.ts";
+import { type LinkBases, pollAfter, TELEMETRY_EVENT_LIMIT, toAccept, toListItem, toRunTelemetry, toRunView, usageSnapshot } from "./views.ts";
 
 export type Out<T> = { ok: true; value: T } | { ok: false; error: ApiError };
 const ok = <T>(value: T): Out<T> => ({ ok: true, value });
@@ -82,6 +84,12 @@ async function kickWorker(deps: ServiceDeps): Promise<void> {
   clearTimeout(timer);
 }
 
+/** Deliberately independent of the store, quota admission, and worker. */
+export function previewRun(body: unknown): Out<ResearchPreview> {
+  const validated = validateRequest(body);
+  return validated.ok ? ok({ mode: "preview", request: validated.request }) : err(validated.error);
+}
+
 export async function createRun(ctx: Ctx, body: unknown, idempotencyKey: string | null, client: ClientKind): Promise<Out<AcceptResponse>> {
   const v = validateRequest(body);
   if (!v.ok) return err(v.error);
@@ -123,6 +131,19 @@ export async function getRunView(ctx: Ctx, run_id: string): Promise<Out<RunView>
   if (!UUID_RE.test(run_id)) return err(badRunId());
   const row = await ctx.deps.store.getRun(ctx.workspace_id, run_id);
   return row ? ok(toRunView(row, ctx.links)) : err(notFound());
+}
+
+/** Fetch at most one event page. One extra record detects a truncated prefix exactly. */
+export async function getRunTelemetry(ctx: Ctx, run_id: string): Promise<Out<RunTelemetry>> {
+  if (!UUID_RE.test(run_id)) return err(badRunId());
+  const { store } = ctx.deps;
+  const row = await store.getRun(ctx.workspace_id, run_id);
+  if (!row) return err(notFound());
+  const [events, report] = await Promise.all([
+    store.events(ctx.workspace_id, run_id, 0, TELEMETRY_EVENT_LIMIT + 1),
+    isTerminal(row.status) && row.report_completeness !== "none" ? store.getReport(ctx.workspace_id, run_id) : null,
+  ]);
+  return ok(toRunTelemetry(row, events, report));
 }
 
 /**

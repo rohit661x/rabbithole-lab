@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { requestHash, validateRequest, LIMITS, toMicros, fromMicros } from "../../packages/contracts/src/index.ts";
+import { MCP_TOOLS, requestHash, validateRequest, LIMITS, toMicros, fromMicros } from "../../packages/contracts/src/index.ts";
 
 const ok = (x: unknown) => { const r = validateRequest(x); assert.equal(r.ok, true, JSON.stringify(r)); return (r as { request: any }).request; };
 const bad = (x: unknown, code: string) => { const r = validateRequest(x); assert.equal(r.ok, false); assert.equal((r as any).error.code, code); return (r as any).error; };
@@ -39,10 +39,33 @@ test("money round-trips exactly", () => {
   assert.equal(ok({ question: "Which retrieval strategies reduce unsupported claims?", budget: { max_cost_usd: 1 } }).budget.max_cost_usd, "1.00");
 });
 
+test("the normalized spending cap never rounds fractional cents", () => {
+  const question = "Which questions are worth following up?";
+  for (const amount of ["0.056", "0.051", 0.055, 0.05000001, 0.49999999]) {
+    assert.match(bad({ question, budget: { max_cost_usd: amount } }, "invalid_request").message, /whole number of cents/);
+  }
+  for (const amount of ["0.050", "0.050000", 0.05]) {
+    assert.equal(ok({ question, budget: { max_cost_usd: amount } }).budget.max_cost_usd, "0.05");
+  }
+  for (const amount of ["0.500000", 0.5, 0.57]) {
+    assert.equal(ok({ question, budget: { max_cost_usd: amount } }).budget.max_cost_usd, Number(amount).toFixed(2));
+  }
+  assert.equal(toMicros("0.056789"), 56789, "underlying cost accounting retains micro-dollar precision");
+});
+
 test("equal requests hash equally regardless of key order", async () => {
   const a = ok({ question: "Which retrieval strategies reduce unsupported claims?", budget: { max_cycles: 1, max_searches: 10 } });
   const b = ok({ budget: { max_searches: 10, max_cycles: 1 }, question: "Which retrieval strategies reduce unsupported claims?" });
   assert.equal(await requestHash(a), await requestHash(b));
   const c = ok({ question: "Which retrieval strategies reduce unsupported claims?", budget: { max_cycles: 2, max_searches: 10 } });
   assert.notEqual(await requestHash(a), await requestHash(c));
+});
+
+test("preview and start advertise identical draft constraints", () => {
+  const preview = MCP_TOOLS.find((tool) => tool.name === "rabbithole_preview_research");
+  const start = MCP_TOOLS.find((tool) => tool.name === "rabbithole_start_research");
+  assert.ok(preview && start);
+  assert.equal(preview.inputSchema, start.inputSchema);
+  assert.equal(preview.annotations.readOnlyHint, true);
+  for (const limit of Object.keys(LIMITS)) assert.ok(limit in preview.inputSchema.properties);
 });

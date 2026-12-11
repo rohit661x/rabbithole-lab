@@ -16,7 +16,7 @@ Live: https://rabbithole-psi-ten.vercel.app · API base: `https://vkgwylcynvnnti
 | MCP, remote | Point your host at `<API base>/mcp` with `Authorization: Bearer rh_live_...` |
 | MCP, local | `packages/mcp-server` (`npm run build:mcp`, then `node packages/mcp-server/dist/index.js`) with `RABBITHOLE_API_KEY` set |
 
-Create an API key on the website under **Connect your agent**. The four MCP tools are `rabbithole_start_research`, `rabbithole_get_run`, `rabbithole_get_result` and `rabbithole_cancel_run`.
+Create an API key on the website under **Connect your agent**. Try `rabbithole_preview_research` to inspect the effective scope and budget without launching. The other four MCP tools are `rabbithole_start_research`, `rabbithole_get_run`, `rabbithole_get_result` and `rabbithole_cancel_run`.
 
 ## How a run works
 
@@ -47,6 +47,15 @@ A run also stops on its cost cap, search cap, deadline, cancellation, a clarific
 Decisions are recorded in [`docs/adr/`](docs/adr), the module map and team workflow in [`docs/architecture.md`](docs/architecture.md), and the product brief in [`docs/product-direction.md`](docs/product-direction.md).
 
 ## Develop
+
+To exercise the prototype before launching research, run the offline evidence audit and then check the hosted interfaces. Set `RABBITHOLE_API_KEY` only for the authenticated HTTP and MCP previews. The public check works without a key.
+
+```sh
+npm run --silent eval:offline
+node scripts/prelaunch-smoke.mjs
+```
+
+The frontend journeys, verification steps and version-control restore points are in the [prototype release plan](docs/superpowers/plans/2026-12-11-prototype-release.md).
 
 ```sh
 npm ci

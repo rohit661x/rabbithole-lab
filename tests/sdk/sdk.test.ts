@@ -227,3 +227,30 @@ test("end to end against the real router: create, retry, wait, markdown, cancel"
     await srv.close();
   }
 });
+
+
+test("a preview retries only the preview endpoint and sends no idempotency key", async () => {
+  const { fetch, seen } = scripted([new TypeError("reset"), ok({ mode: "preview", request: { question: QUESTION } })]);
+  const draft = await client(fetch).runs.preview({ question: QUESTION });
+  assert.equal(draft.mode, "preview");
+  assert.equal(seen.length, 2);
+  for (const attempt of seen) {
+    assert.equal(attempt.url, "https://api.test/v1/runs/preview");
+    assert.equal(attempt.method, "POST");
+    assert.equal(attempt.headers.authorization, "Bearer rh_live_test");
+    assert.equal(attempt.headers["idempotency-key"], undefined);
+    assert.deepEqual(attempt.body, { question: QUESTION });
+  }
+});
+
+test("telemetry reads an existing run with its credential", async () => {
+  const { fetch, seen } = scripted([ok({ run_id: RUN, published_report: null })]);
+  const result = await client(fetch).runs.telemetry(RUN);
+  assert.equal(result.run_id, RUN);
+  assert.equal(result.published_report, null);
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].method, "GET");
+  assert.equal(seen[0].url, `https://api.test/v1/runs/${RUN}/telemetry`);
+  assert.equal(seen[0].headers.authorization, "Bearer rh_live_test");
+  assert.equal(seen[0].body, undefined);
+});

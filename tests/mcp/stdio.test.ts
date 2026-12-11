@@ -40,6 +40,13 @@ test("the built server initializes, lists the shared tools and runs the research
     const { tools } = await client.listTools();
     assert.deepEqual(tools.map((t) => ({ name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema })), JSON.parse(JSON.stringify(MCP_TOOLS.map((t) => ({ name: t.name, title: t.title, description: t.description, inputSchema: t.inputSchema })))));
 
+    const draft: any = await client.callTool({ name: "rabbithole_preview_research", arguments: { question: QUESTION, max_cycles: 1 } });
+    assert.equal(draft.structuredContent.mode, "preview");
+    assert.equal(draft.structuredContent.request.budget.max_cycles, 1);
+    assert.equal(tools.find((t) => t.name === "rabbithole_preview_research")?.annotations?.readOnlyHint, true);
+    assert.equal(env.store.runs.size, 0);
+    assert.equal(env.wakes(), 0);
+
     const s: any = await client.callTool({ name: "rabbithole_start_research", arguments: { question: QUESTION, idempotency_key: "stdio-1" } });
     assert.equal(s.isError, undefined, s.content?.[0]?.text);
     const id = s.structuredContent.run_id;
@@ -72,7 +79,7 @@ test("the built server initializes, lists the shared tools and runs the research
 test("without an API key the server still starts and tool calls explain what is missing", async () => {
   const client = await connect(null);
   try {
-    assert.equal((await client.listTools()).tools.length, 4);
+    assert.equal((await client.listTools()).tools.length, MCP_TOOLS.length);
     const r: any = await client.callTool({ name: "rabbithole_get_run", arguments: { run_id: "11111111-2222-4333-8444-555555555555" } });
     assert.equal(r.isError, true);
     assert.equal(r.structuredContent.error.code, "unauthorized");

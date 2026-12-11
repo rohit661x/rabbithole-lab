@@ -97,6 +97,21 @@ export const OPENAPI = {
         responses: { "200": { description: "A page of runs", content: jsonBody(ref("RunList")) }, ...E400, ...E401 },
       },
     },
+    "/v1/runs/preview": {
+      post: {
+        tags: ["runs"],
+        operationId: "previewRun",
+        summary: "Validate a draft research request",
+        description: "Applies the same request rules and defaults as launch. No run, job, reservation or model call is created. Capacity and quota are checked only at launch.",
+        requestBody: { required: true, content: jsonBody(ref("ResearchRequest")) },
+        responses: {
+          "200": { description: "Validated draft and effective limits", content: jsonBody(ref("ResearchPreview")) },
+          ...E400,
+          ...E401,
+          "422": errorResp("unsupported_constraint: the requested evidence, sources or limits are unavailable"),
+        },
+      },
+    },
     "/v1/runs/{run_id}": {
       get: {
         tags: ["runs"],
@@ -104,6 +119,16 @@ export const OPENAPI = {
         summary: "Inspect a run",
         parameters: [runIdParam],
         responses: { "200": { description: "The run", content: jsonBody(ref("RunView")) }, ...E400, ...E401, ...E404 },
+      },
+    },
+    "/v1/runs/{run_id}/telemetry": {
+      get: {
+        tags: ["runs"],
+        operationId: "getRunTelemetry",
+        summary: "Read a private run's operational measurements",
+        description: "Current run-level recorded usage, the first 200 events summarized, and counts from the available terminal report. This read does not start research.",
+        parameters: [runIdParam],
+        responses: { "200": { description: "Recorded operational measurements", content: jsonBody(ref("RunTelemetry")) }, ...E400, ...E401, ...E404 },
       },
     },
     "/v1/runs/{run_id}/result": {
@@ -233,7 +258,7 @@ export const OPENAPI = {
           ),
           budget: obj(
             {
-              max_cost_usd: { type: ["string", "number"], description: `USD, ${LIMITS.max_cost_usd.min} to ${LIMITS.max_cost_usd.max}, default ${LIMITS.max_cost_usd.default}` },
+              max_cost_usd: { type: ["string", "number"], description: `USD in whole cents, ${LIMITS.max_cost_usd.min} to ${LIMITS.max_cost_usd.max}, default ${LIMITS.max_cost_usd.default}` },
               max_duration_seconds: { type: "integer", minimum: LIMITS.max_duration_seconds.min, maximum: LIMITS.max_duration_seconds.max, default: LIMITS.max_duration_seconds.default },
               max_cycles: { type: "integer", minimum: LIMITS.max_cycles.min, maximum: LIMITS.max_cycles.max, default: LIMITS.max_cycles.default },
               max_searches: { type: "integer", minimum: LIMITS.max_searches.min, maximum: LIMITS.max_searches.max, default: LIMITS.max_searches.default },
@@ -246,6 +271,22 @@ export const OPENAPI = {
         ["question"],
         { additionalProperties: false },
       ),
+      ResearchPreview: obj({
+        mode: { const: "preview" },
+        request: obj({
+          question: str,
+          context: nullable(str),
+          constraints: obj({
+            in_scope: { type: "array", items: str },
+            out_of_scope: { type: "array", items: str },
+            allowed_sources: { type: "array", items: en(SOURCES) },
+            evidence_access: { const: "abstracts" },
+            include_datasets: { type: "boolean" },
+          }),
+          budget: limits,
+          metadata: { type: "object", additionalProperties: str },
+        }),
+      }),
       AcceptResponse: obj({
         schema_version: { const: "run.v1" },
         run_id: { type: "string", format: "uuid" },
@@ -285,6 +326,34 @@ export const OPENAPI = {
           "created_at", "started_at", "finished_at", "deadline_at", "limits", "usage", "summary", "poll_after_seconds", "links",
         ],
       ),
+      RunTelemetry: obj({
+        schema_version: { const: "telemetry.v1" },
+        run_id: { type: "string", format: "uuid" },
+        status: en(EXECUTION_STATUSES),
+        phase: en(PHASES),
+        cycle: int,
+        research_outcome: nullable(en(RESEARCH_OUTCOMES)),
+        stop_reason: nullable(en(STOP_REASONS)),
+        report_completeness: en(COMPLETENESS),
+        created_at: { type: "string", format: "date-time" },
+        started_at: nullable({ type: "string", format: "date-time" }),
+        finished_at: nullable({ type: "string", format: "date-time" }),
+        current_usage: obj({
+          settled_cost_usd: { type: "string", description: "Recorded settled cost in USD, to six decimal places." },
+          reserved_cost_usd: { type: "string", description: "Separate outstanding reservation amount in USD, to six decimal places." },
+          cap_usd: str, reconciliation: en(["settled", "pending"]),
+          input_tokens: int, output_tokens: int, model_calls: int, searches: int,
+        }),
+        event_window: obj({
+          limit: int, included: int, truncated: { type: "boolean" },
+          last_included_cursor: nullable(int), last_included_at: nullable({ type: "string", format: "date-time" }),
+          retries: int, job_failures: int, completed_reviews: int, strategy_revisions: int,
+        }),
+        published_report: nullable(obj({
+          revision: int, generated_at: { type: "string", format: "date-time" },
+          candidates: int, passed_checks: int, rejected: int, unassessed: int, sources_inspected: int,
+        })),
+      }),
       RunResult: obj({ report: ref("Report"), current_usage: usage }),
       Report: {
         type: "object",

@@ -23,7 +23,7 @@ const TAB_NOTE: Record<(typeof TABS)[number][0], string> = {
   claude: "Set RABBITHOLE_API_KEY in your shell, then run this command. In Claude Code, open /mcp to check the connection.",
   json: "For remote HTTP MCP clients. Replace YOUR_API_KEY in your private client configuration.",
   curl: "Set RABBITHOLE_API_KEY in your shell. This read-only request lists one run from your workspace. An empty list is a successful response.",
-  sdk: "Build the TypeScript SDK from the repository. This example starts a research run using RABBITHOLE_API_KEY from your environment.",
+  sdk: "Build the SDK from the repository and set RABBITHOLE_API_KEY. This example previews your question and spending cap for free.",
 };
 
 const RESULT_MESSAGE: Record<ConnectionResult, string> = {
@@ -168,6 +168,7 @@ export function Connect() {
           <div className="snip" role="tabpanel" id="snip-panel" aria-labelledby={`tab-${tab}`}>
             <p className="fine">{TAB_NOTE[tab]}</p>
             <div className="code"><pre tabIndex={0}><code>{s[tab]}</code></pre><Copy text={s[tab]} label={`Copy the ${TABS.find((t) => t[0] === tab)![1]} snippet`} /></div>
+            {(tab === "claude" || tab === "json") && <p className="fine">Once connected, try asking your agent: “Use Rabbithole to preview a question about finding new planets. Show me the scope and spending cap. Stop before launch.”</p>}
             {tab === "curl" && <details className="api-start">
               <summary>Start a research run</summary>
               <p className="fine">This request starts a run with a spending cap. Keep the same idempotency key if you retry.</p>
