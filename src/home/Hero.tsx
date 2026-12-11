@@ -19,17 +19,29 @@ export function Bar({ here }: { here: number }) {
     addEventListener("scroll", on, { passive: true });
     return () => removeEventListener("scroll", on);
   }, []);
+  // The phone menu: closes on Escape, on choosing a link, and when the screen grows past phone width.
+  const [open, setOpen] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const key = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const wide = matchMedia("(min-width: 861px)"), grow = () => { if (wide.matches) setOpen(false); };
+    addEventListener("keydown", key); wide.addEventListener("change", grow);
+    return () => { removeEventListener("keydown", key); wide.removeEventListener("change", grow); };
+  }, [open]);
   const N = COPY.nav;
+  const links = N.links.map((l) => <a key={l.id} href={`#${l.id}`} onClick={() => setOpen(false)}>{l.label}</a>);
   return (
-    <div className="bar" data-scrolled={scrolled}>
+    <div className="bar" data-scrolled={scrolled} data-open={open}>
       <header className="in">
         <a className="brand" href="#top" aria-label={`${N.brand}, back to the top`}><Rabbit />{N.brand}<small>{N.stage}</small></a>
-        <nav aria-label="Sections">{N.links.map((l) => <a key={l.id} href={`#${l.id}`}>{l.label}</a>)}</nav>
+        <nav aria-label="Sections">{links}</nav>
         <span className="bar-end">
           {here > 1 && <span className="here">{N.presence.replace("{n}", String(here))}</span>}
-          <a className="bar-cta" href="#topic" onClick={(e) => { e.preventDefault(); focusAsk(); }}>{N.cta}</a>
+          <a className="bar-cta" href="#topic" onClick={(e) => { e.preventDefault(); setOpen(false); focusAsk(); }}>{N.cta}</a>
+          <button type="button" className="bar-menu" aria-expanded={open} aria-controls="bar-sheet" aria-label={open ? "Close the menu" : "Open the menu"} onClick={() => setOpen(!open)}><i /><i /></button>
         </span>
       </header>
+      <nav id="bar-sheet" className="bar-sheet" aria-label="Sections, phone menu" hidden={!open}>{links}</nav>
     </div>
   );
 }
