@@ -93,3 +93,9 @@ These are deterministic interleavings in the local database and API harness. The
 The connector offers an explicit replacement after a rejected key or after the owner revokes the displayed key. Starting replacement focuses the key-name field. Submitting the form issues the new key. A connection interruption keeps the current key available for retry. [Recovery instructions](../api.md#replace-a-rejected-connector-key)
 
 The browser check above exercises this flow at 390 and 1440 pixels with simulated credentials. At each width it expects one guest signup, two explicit key creations and three discovery attempts. The fixture rejects the first key, interrupts discovery with the replacement, then returns the five-tool catalog on retry. The check allows only the expected service requests.
+
+## Guided draft recovery checkpoint
+
+While the guide is drafting, **Write the request myself** carries the topic and answers into the editable question and moves keyboard focus there. Leaving the guide or reaching its timeout cancels its pending browser request. The editor ignores a superseded response. This describes the browser's behavior; a provider may already have received work before the visitor switched.
+
+The Chromium check uses local fixtures at phone and desktop widths. A simulated guide asks a narrowing question, receives a typed answer and fails to prepare a draft. The visitor retries, switches to manual editing while the retry is pending, and edits the question. The check verifies the retry payload, focus and retained edit. Use the browser reproduction commands above. It needs no hosted account or research provider.

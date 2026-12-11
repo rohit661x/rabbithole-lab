@@ -62,7 +62,7 @@ export function RequestCard({ initial, labName, onStarted }: { initial: Card; la
     setProblems([]);
   };
   useEffect(() => {
-    if (!initial.question) question.current?.focus();
+    if (initial.origin === "direct" || !initial.question) question.current?.focus({ preventScroll: true });
     return () => previewAttempt.current?.abort();
   }, []);
 

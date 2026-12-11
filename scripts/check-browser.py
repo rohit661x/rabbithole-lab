@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 from playwright.sync_api import expect, sync_playwright
 
 from browser_connector import check_connector
+from browser_guidance import check_guidance
 from browser_preview import check_preview
 
 DIST = Path(__file__).resolve().parents[1] / "dist"
@@ -107,6 +108,7 @@ def main():
                     for width in (390, 1440):
                         check_journey(browser, origin, width)
                         check_connector(browser, origin, make_page, width)
+                        check_guidance(browser, origin, make_page, width)
                     check_preview(browser, origin, make_page)
                 finally:
                     browser.close()
