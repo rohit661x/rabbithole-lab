@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { Rabbithole, RabbitholeError } from "../../packages/sdk-typescript/src/index.ts";
 import { handle } from "../../supabase/functions/research-api/router.ts";
 import { ALICE_KEY, setup } from "../api/harness.ts";
@@ -161,6 +163,59 @@ test("a hung request times out as request_timeout and is retried", async () => {
   const v = await client(fetch, { timeoutMs: 30 }).runs.get(RUN);
   assert.equal(v.run_id, RUN);
   assert.equal(n, 2);
+});
+
+test("a stalled preview body is cancelled at the deadline and only the preview is retried", { timeout: 2000 }, async () => {
+  let cancelled = false;
+  const stalled = new ReadableStream<Uint8Array>({ cancel() { cancelled = true; } });
+  const { fetch, seen } = scripted([new Response(stalled), ok({ mode: "preview" })]);
+  const preview = await client(fetch, { timeoutMs: 30, maxRetries: 1 }).runs.preview({ question: QUESTION });
+  assert.equal(preview.mode, "preview");
+  assert.equal(cancelled, true);
+  assert.deepEqual(seen.map((s) => new URL(s.url).pathname), ["/v1/runs/preview", "/v1/runs/preview"]);
+});
+
+test("a broken success body respects retry policy and a received error status still applies", async () => {
+  const broken = (status: number) => new Response(new ReadableStream<Uint8Array>({
+    pull(controller) { controller.error(new TypeError("connection closed")); },
+  }), { status });
+  const create = scripted([broken(202), accept(false)]);
+  assert.equal((await client(create.fetch).runs.create({ question: QUESTION })).created, false);
+  assert.equal(create.seen.length, 2);
+  assert.equal(create.seen[0].headers["idempotency-key"], create.seen[1].headers["idempotency-key"]);
+  const keys = scripted([broken(201)]);
+  await assert.rejects(client(keys.fetch).keys.create(), { code: "network_error" });
+  assert.equal(keys.seen.length, 1);
+  const denied = scripted([broken(401)]);
+  await assert.rejects(client(denied.fetch).runs.telemetry(RUN), { code: "unauthorized", status: 401, runId: RUN });
+  assert.equal(denied.seen.length, 1);
+});
+
+test("caller cancellation interrupts a native fetch after headers and keeps the run id", { timeout: 5000 }, async () => {
+  let requests = 0;
+  const server = createServer((_req, res) => {
+    requests++;
+    res.writeHead(200, { "Content-Type": "application/json" });
+    res.write('{"run_id":');
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  try {
+    const controller = new AbortController();
+    const rh = new Rabbithole({
+      apiKey: "test",
+      baseUrl: `http://127.0.0.1:${(server.address() as AddressInfo).port}`,
+      fetch: async (...args) => {
+        const response = await fetch(...args);
+        setTimeout(() => controller.abort(), 0);
+        return response;
+      },
+    });
+    await assert.rejects(rh.runs.telemetry(RUN, { signal: controller.signal }), { code: "aborted", runId: RUN });
+    assert.equal(requests, 1);
+  } finally {
+    server.closeAllConnections();
+    await new Promise<void>((resolve) => server.close(() => resolve()));
+  }
 });
 
 test("waitForResult polls with the server's hint, reports updates and returns the report", async () => {

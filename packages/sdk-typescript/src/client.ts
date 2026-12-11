@@ -168,12 +168,12 @@ export class Rabbithole {
     return d * (0.75 + Math.random() / 2);
   }
 
-  async #once(r: Req): Promise<Response> {
+  async #once(r: Req): Promise<{ response: Response; text: string }> {
+    if (r.signal?.aborted) throw aborted();
     const ctrl = new AbortController();
     let timedOut = false;
     const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, this.#timeoutMs);
     const onAbort = () => ctrl.abort();
-    if (r.signal?.aborted) throw aborted();
     r.signal?.addEventListener("abort", onAbort, { once: true });
     try {
       const headers: Record<string, string> = {
@@ -183,16 +183,30 @@ export class Rabbithole {
         ...r.headers,
       };
       if (r.body !== undefined) headers["Content-Type"] = "application/json";
-      return await this.#fetch(`${this.baseUrl}${r.path}`, {
+      ctrl.signal.throwIfAborted();
+      const response = await this.#fetch(`${this.baseUrl}${r.path}`, {
         method: r.method,
         headers,
         body: r.body === undefined ? undefined : JSON.stringify(r.body),
         signal: ctrl.signal,
       });
+      // Keep cancellation attached to the body, including streams returned by custom fetch implementations.
+      let text = "";
+      if (response.body) {
+        const body = response.body.pipeThrough(new TransformStream<Uint8Array, Uint8Array>(), { signal: ctrl.signal });
+        try {
+          text = await new Response(body).text();
+        } catch (error) {
+          // An HTTP error with an unreadable body can still be classified by its status.
+          if (response.ok || ctrl.signal.aborted) throw error;
+        }
+      }
+      ctrl.signal.throwIfAborted();
+      return { response, text };
     } catch (e) {
       if (e instanceof RabbitholeError) throw e;
       if (r.signal?.aborted) throw aborted();
-      if (timedOut) throw new RabbitholeError({ code: "request_timeout", message: `No answer within ${this.#timeoutMs} ms.`, retryable: true, cause: e });
+      if (timedOut) throw new RabbitholeError({ code: "request_timeout", message: `No complete response within ${this.#timeoutMs} ms.`, retryable: true, cause: e });
       throw new RabbitholeError({ code: "network_error", message: `Network error: ${(e as Error)?.message ?? String(e)}`, retryable: true, cause: e });
     } finally {
       clearTimeout(timer);
@@ -203,9 +217,9 @@ export class Rabbithole {
   /** @internal Shared by the resource classes. */
   async request<T>(r: Req): Promise<T> {
     for (let attempt = 0; ; attempt++) {
-      let res: Response;
+      let res: Response, text: string;
       try {
-        res = await this.#once(r);
+        ({ response: res, text } = await this.#once(r));
       } catch (e) {
         const err = e as RabbitholeError;
         if (r.retry === "safe" && err.retryable && attempt < this.#maxRetries) {
@@ -215,7 +229,6 @@ export class Rabbithole {
         throw err;
       }
       if (res.ok) {
-        const text = await res.text();
         if (r.as === "text") return text as T;
         try {
           return JSON.parse(text) as T;
@@ -223,7 +236,6 @@ export class Rabbithole {
           throw new RabbitholeError({ code: "invalid_response", message: `Expected JSON from ${r.method} ${r.path}.`, status: res.status });
         }
       }
-      const text = await res.text().catch(() => "");
       let err: RabbitholeError;
       try {
         const body = JSON.parse(text) as ApiErrorBody;
