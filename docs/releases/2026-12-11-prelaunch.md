@@ -99,3 +99,19 @@ The browser check above exercises this flow at 390 and 1440 pixels with simulate
 While the guide is drafting, **Write the request myself** carries the topic and answers into the editable question and moves keyboard focus there. Leaving the guide or reaching its timeout cancels its pending browser request. The editor ignores a superseded response. This describes the browser's behavior; a provider may already have received work before the visitor switched.
 
 The Chromium check uses local fixtures at phone and desktop widths. A simulated guide asks a narrowing question, receives a typed answer and fails to prepare a draft. The visitor retries, switches to manual editing while the retry is pending, and edits the question. The check verifies the retry payload, focus and retained edit. Use the browser reproduction commands above. It needs no hosted account or research provider.
+
+## Rehearse recovery from the five overnight changes
+
+From a full checkout with the release tags, run `python3 scripts/check-release-recovery.py`. CI runs the same command. It uses local Git objects to rehearse these five merge reversals in order in a disposable checkout. The drill checks the tree after each reversal and the final tree against the verified v2 release. It can run without credentials, a database or a research provider.
+
+| Undo this change | Merge to revert with `git revert -m 1` | Expected prior revision in this drill |
+| --- | --- | --- |
+| Guided draft recovery | [ea6402e](https://github.com/rohit661x/rabbithole-lab/pull/5) | `d54af25` |
+| Connector key recovery | [d54af25](https://github.com/rohit661x/rabbithole-lab/pull/4) | `72b08d9` |
+| Concurrent telemetry checks | [72b08d9](https://github.com/rohit661x/rabbithole-lab/pull/3) | `aca917b` |
+| Browser report and draft checks | [aca917b](https://github.com/rohit661x/rabbithole-lab/pull/2) | `a3fcf5f` |
+| Clean Linux package checks | [a3fcf5f](https://github.com/rohit661x/rabbithole-lab/pull/1) | `4bc039e` |
+
+For an individual change, make a branch from current main, revert its merge, test the resulting branch and merge the rollback through a PR. Later changes may depend on it. For an exact v2 restore from a newer main, use the tagged-source procedure above with `prototype-prelaunch-v2`. Its verified tree is `2f9001e3a6f9f388b9a4d8094265528770925490`. For the original baseline use `prototype-base-2026-12-11` at `ec15b81`. These procedures restore source. Keep private data in place.
+
+In an independent restore from `ea6402e`, the recovered v2 source passed all 280 tests after a clean offline install. The frontend, SDK and stdio MCP server built. The recorded earworm report downloaded at 390 and 1440 pixels with the same 18,955-byte Markdown file (SHA-256 `747ccf05779f861a156ef2d2e1bac9260b0773ea5f332e24c3f6e92d9d3641ac`). No production restore was performed.
