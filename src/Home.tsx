@@ -7,7 +7,7 @@ import { ABILITIES, TOOLS } from "./tools";
 import "./home.css";
 
 const FIELDS = ["Biology", "Astronomy", "Number Theory", "Cryptography", "Neuroscience", "Computer Science"];
-const EXAMPLES = ["Find a new planet", "Find a concept in number theory that could help with encryption"];
+const EXAMPLES = ["Find a new planet", "Explore the math behind encryption"];
 
 // One true story, read straight from the saved run.
 const { run, nodes } = featured;
@@ -96,50 +96,30 @@ function Dig({ seen, finished }: { seen: Node[]; finished: boolean }) {
   );
 }
 
-// Say what is happening underground in one plain line.
-function Caption({ seen, finished, onReplay, onExplore }: { seen: Node[]; finished: boolean; onReplay: () => void; onExplore: () => void }) {
-  const round = Math.max(1, ...seen.map((n) => n.round)), here = (r: Node["role"], k = round) => of(r, k, seen);
-  const reviewers = here("skeptic"), dead = reviewers.length > 0 && reviewers.every((n) => n.status === "killed");
-  const taught = of("learner", 1, seen)[0];
-  const [tone, line] = finished ? ["won", `This idea passed all ${finding.checks!.length} AI review checks`]
-    : taught?.status === "done" && !here("synthesizer").length ? ["learn", "New rules, new team, next run"]
-    : taught && round === 1 ? ["learn", "Every idea failed. It is working out why"]
-    : dead ? ["lost", `All ${reviewers.length} ideas failed`]
-    : reviewers.length ? ["", `AI reviewers try to knock down ${reviewers.length} ideas`]
-    : here("synthesizer").length ? ["", round > 1 ? "Trying new ideas with the new rules" : "Turning clues into rival ideas"]
-    : here("explorer").length ? ["", "AI specialists are reading paper abstracts"] : ["", "Building an environment for the question"];
-  return (
-    <div className={`caption ${tone}`}>
-      <ol className="cycle">
-        <li className={round === 1 && !taught ? "on" : "past"}><b>Version 1</b><span>{taught || dead || round > 1 ? `${losers.length} of ${losers.length} ideas failed` : "Running"}</span></li>
-        <li className={`turn ${taught && round === 1 ? "on" : round > 1 ? "past" : ""}`}><b>Revises strategy</b><span>{round > 1 || taught?.status === "done" ? `${teacher.output!.lessons!.length} new rules, new team` : taught ? "Learning why" : "Only if all fail"}</span></li>
-        <li className={finished ? "on good" : round > 1 ? "on" : ""}><b>Version {last}</b><span>{finished ? "1 idea survived" : round > 1 ? "Running" : "Not built yet"}</span></li>
-      </ol>
-      <p className="real"><span>Replay of an earlier public demo lab</span><button onClick={onExplore}>Explore this lab</button>{finished && <button onClick={onReplay}>Play again</button>}</p>
-      <p className="asked">“{run.question}”</p>
-      <p className="now" key={line}>{line}</p>
-      {finished ? <p className="idea">{finding.claim}</p> : <p className="tally">{seen.filter((n) => n.role !== "tool").length} agents, {countPapers(seen)} papers found</p>}
-      {finished && <p className="tally">A hypothesis to test, not a proven result.</p>}
-    </div>
-  );
-}
-
-function Ask({ typed, onStart, onDirect, big }: { typed: { text: string; note: string }; onStart: (topic: string) => void; onDirect: () => void; big?: boolean }) {
+function Ask({ typed, onStart, onDirect, big }: { typed: { text: string; note: string }; onStart: (topic: string) => void; onDirect: (question: string) => void; big?: boolean }) {
   const [text, setText] = useState(typed.text), [note, setNote] = useState(typed.note);
   const input = useRef<HTMLInputElement>(null);
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const t = text.trim();
-    if (t.length < 3) { setNote("Name something first. Anything works."); input.current?.focus(); return; }
+    if (t.length < 3) { setNote("Enter at least three characters to start."); input.current?.focus(); return; }
     onStart(t);
   };
   return (
     <div className="asker">
-      <form onSubmit={submit}><input ref={input} id={big ? "topic" : undefined} value={text} onChange={(e) => setText(e.target.value)} maxLength={120} aria-label="Research topic or goal" placeholder="What are you curious about?" /><button>Dig in</button></form>
+      {big && <label className="topic-label" htmlFor="topic">What are you curious about?</label>}
+      <form onSubmit={submit}>
+        <input
+          ref={input} id={big ? "topic" : undefined} name="topic" autoComplete="off" maxLength={120}
+          aria-label={big ? undefined : "Research topic or goal"} placeholder="Enter a topic or goal"
+          value={text} onChange={(e) => { setText(e.target.value); setNote(""); }}
+        />
+        <button type="submit">Dig in</button>
+      </form>
       <p className="note" role="status">{note}</p>
       <div className="tries" role="group" aria-label="Editable example prompts"><span>Try</span>{EXAMPLES.map((x) => <button key={x} onClick={() => { setText(x); setNote(""); input.current?.focus(); }}>{x}</button>)}</div>
-      {big && <div className="fields" role="group" aria-label="Pick a starting point"><span>Or</span>{FIELDS.map((f) => <button key={f} onClick={() => onStart(f)}>{f}</button>)}</div>}
-      <p className="direct"><button onClick={onDirect}>I already have a precise question</button></p>
+      {big && <div className="fields" role="group" aria-label="Pick a starting point"><span>Or pick a starting point</span>{FIELDS.map((f) => <button key={f} onClick={() => onStart(f)}>{f}</button>)}</div>}
+      <p className="direct"><button onClick={() => onDirect(text.trim())}>I already have a precise question</button></p>
     </div>
   );
 }
@@ -147,28 +127,28 @@ function Ask({ typed, onStart, onDirect, big }: { typed: { text: string; note: s
 // A stretch of the one tunnel. Each layer picks it up where the last one left it.
 const Tunnel = ({ from, to }: { from: number; to: number }) => <svg className="tunnel" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{["wall", "air"].map((c) => <path key={c} className={c} d={`M${from},-1C${from},${from === 50 ? 30 : 52} ${to},${from === 50 ? 22 : 48} ${to},101`} />)}</svg>;
 
-export function Home({ seen, finished, here, typed, labs, onStart, onDirect, onExplore, onReplay }: { seen: Node[]; finished: boolean; here: number; typed: { text: string; note: string }; labs: ReactNode; onStart: (topic: string) => void; onDirect: () => void; onExplore: () => void; onReplay: () => void }) {
+export function Home({ seen, finished, here, typed, labs, onStart, onDirect, onExplore }: { seen: Node[]; finished: boolean; here: number; typed: { text: string; note: string }; labs: ReactNode; onStart: (topic: string) => void; onDirect: (question: string) => void; onExplore: () => void }) {
   const searches = nodes.filter((n) => n.role === "tool");
   const test = sentences(finding.test);
-  const tryRun = () => { const t = document.getElementById("topic"); t?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); t?.focus({ preventScroll: true }); };
   const fell = losers.map(failing).find(Boolean);
   return (
     <main className="cross">
-      <section className="sky">
-        <header><span className="brand"><Rabbit />Rabbithole</span><nav>{here > 1 && <span className="here">{here} people here now</span>}<a href="#agents">Connect your agent</a><a href="#labs">Your runs</a></nav></header>
-        <h1>Give your agent a research lab.</h1>
-        <div className="pitch">
-          <div>
-            <p className="sub">Turn a question into competing hypotheses, evidence-backed critiques, and a practical next experiment.</p>
-            <div className="primary"><button className="cta" onClick={tryRun}>Try a research run</button><a className="cta alt" href="#agents">Connect your agent</a></div>
-            <p className="lead">Start with a topic, or hand over a precise question. You see the scope and spending cap before anything runs, and get back one private, structured report. Your agent can do the same through MCP or the API.</p>
-            <Ask typed={typed} onStart={onStart} onDirect={onDirect} big />
+      <div className="sky">
+        <header><span className="brand"><Rabbit />Rabbithole</span><nav>{here > 1 && <span className="here">{here} people here now</span>}<a href="#labs">Your runs</a></nav></header>
+        <section className="pitch" aria-labelledby="hero-title">
+          <div className="intro">
+            <h1 id="hero-title">Give your agent a research lab.</h1>
+            <p className="lead">Start with a topic. We’ll help you find a question worth digging into. Your lab reads paper abstracts and proposes an experiment you can try.</p>
+            <a className="connect-agent" href="#agents">Connect your agent</a>
           </div>
-          <Caption seen={seen} finished={finished} onReplay={onReplay} onExplore={onExplore} />
-        </div>
+          <div className="launch">
+            <Ask typed={typed} onStart={onStart} onDirect={onDirect} big />
+            <p className="launch-note">You review the question and spending cap before the run starts.</p>
+          </div>
+        </section>
         <section className="get" aria-labelledby="get-title">
           <h2 id="get-title">What you get back</h2>
-          <p className="from">One structured report per run. These excerpts come from an earlier public demo lab: “{run.question}”</p>
+          <p className="from">Each run gives you a private report. These excerpts come from a public example. <a href="#lab-finding">Read the lab’s finding</a></p>
           <ol>
             <li><b>Competing hypotheses</b><span>{finding.tried} candidates across {last} cycles, each with its rationale and the closest prior work found. {finding.rivals!.length} failed review and stay in the report.</span><q>{finding.claim}</q></li>
             <li><b>Critiques with sources</b><span>Every candidate is checked against criteria fixed before review: pass, fail or unknown, with the paper abstracts behind each judgement.</span>{fell && <q>{fell.note}</q>}</li>
@@ -176,7 +156,7 @@ export function Home({ seen, finished, here, typed, labs, onStart, onDirect, onE
           </ol>
           <p className="fine">Every report also says what it could not check: it reads abstracts, not full texts; AI models do the reviewing; and “no match in our search” is not a novelty certificate.</p>
         </section>
-      </section>
+      </div>
       <section className="turf" aria-label="Replay of a real lab run">
         <svg className="grass" viewBox="0 0 1440 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10C120 2 200 16 340 10S560 3 700 9S900 16 1040 10S1280 3 1440 9V34H0z" /></svg>
         <Dig seen={seen} finished={finished} />
@@ -234,7 +214,7 @@ export function Home({ seen, finished, here, typed, labs, onStart, onDirect, onE
         <Tunnel from={94} to={94} />
         <div className="in">
           <h2 className="lone">Version {last} runs, and one idea survives</h2>
-          <article className="nugget">
+          <article className="nugget" id="lab-finding">
             <p className="passed">Passed all {finding.checks!.length} AI review checks, after {finding.tried} ideas tried</p>
             <h3 className="claim">{finding.claim}</h3>
             <p>{finding.why}</p>
