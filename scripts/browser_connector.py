@@ -49,6 +49,7 @@ def check_connector(browser, origin, make_page, width):
     context.route(api + "/mcp", discover)
     try:
         page.goto(origin + "/#agents")
+        page.get_by_role("button", name="Claude", exact=True).click()
         create = page.get_by_role("button", name="Create key", exact=True)
         test = page.get_by_role("button", name="Test connection", exact=True)
         key_name = page.get_by_label("Key name", exact=True)

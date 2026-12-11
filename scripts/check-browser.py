@@ -67,9 +67,31 @@ def check_journey(browser, origin, width):
         connector.press("Enter")
         expect(page).to_have_url(origin + "/#agents")
         expect(page.get_by_role("heading", name="Connect your agent")).to_be_in_viewport()
-        page.get_by_role("tab", name="Claude Code").press("ArrowRight")
-        expect(page.get_by_role("tab", name="MCP config")).to_be_focused()
-        expect(page.get_by_role("tabpanel", name="MCP config")).to_be_visible()
+        picker = page.get_by_role("group", name="Choose your app")
+        marks = picker.locator("img")
+        expect(marks).to_have_count(4)
+        assert marks.evaluate_all("(imgs) => imgs.every(img => img.complete && img.naturalWidth > 0)")
+        for app in ("ChatGPT", "Cursor", "Another app", "Claude", "API & SDK"):
+            choice = page.get_by_role("button", name=app, exact=True)
+            choice.focus()
+            choice.press("Enter")
+            title = page.get_by_role("heading", name=app, exact=True)
+            expect(title).to_be_visible()
+            if app == "ChatGPT":
+                expect(page.get_by_text("ChatGPT setup is coming", exact=False)).to_be_visible()
+                expect(page.get_by_label("Key name", exact=True)).to_be_hidden()
+            elif app == "Claude":
+                expect(page.get_by_role("button", name="Copy the Claude connector URL")).to_be_visible()
+                page.get_by_label("Use with").select_option("code")
+                expect(page.get_by_role("button", name="Copy the Claude Code command")).to_be_visible()
+            elif app == "API & SDK":
+                page.get_by_label("Interface", exact=True).select_option("sdk")
+                expect(page.get_by_text("await client.runs.preview", exact=False)).to_be_visible()
+            else:
+                expect(page.get_by_role("button", name="Copy the MCP configuration")).to_be_visible()
+            if width < 761:
+                page.get_by_role("button", name="Choose another app", exact=False).click()
+                expect(choice).to_be_focused()
         sample = page.get_by_role("link", name="Explore the earworm sample report")
         sample.click()
         expect(page).to_have_url(origin + "/?example=earworms")
