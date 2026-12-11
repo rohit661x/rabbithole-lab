@@ -245,6 +245,30 @@ export function priorComparison(candidate: Candidate, report: Report) {
 export const focusCandidate = (r: Report) =>
   r.candidates.find((c) => c.id === r.assessment.recommended_candidate_id) ?? r.candidates.find((c) => c.status === "passed_checks") ?? null;
 
+/** A portable note for one idea, without a private run link. */
+export function candidateNote(candidate: Candidate, report: Report): string {
+  const test = candidate.proposed_test;
+  const source = report.sources.find((entry) => entry.id === candidate.prior_work?.closest_source_id);
+  const sections = [
+    `${candidate.name}\n${CANDIDATE_STATUS[candidate.status]}`,
+    `Research question\n${report.question.original}`,
+    `Hypothesis\n${candidate.hypothesis}`,
+    source
+      ? `Closest prior work\n${source.title}\n${source.url}`
+      : "Closest prior work\nThe report does not link a closest source.",
+  ];
+  if (test) {
+    sections.push(`Proposed test (not run)\n${test.summary}`);
+    if (test.setup && test.setup !== test.summary) sections.push(`Setup\n${test.setup}`);
+    if (test.baseline) sections.push(`Baseline\n${test.baseline}`);
+    if (test.measurements.length) sections.push(`Measurements\n${test.measurements.join("\n")}`);
+    sections.push(`What would count against it\n${test.falsification || "The report does not specify a result."}`);
+  } else {
+    sections.push("Proposed test\nThe report does not record an experiment for this idea.");
+  }
+  return sections.join("\n\n");
+}
+
 /** What is still unresolved about the focus candidate, plus the question's own assumptions. */
 export function uncertainty(r: Report): string[] {
   const c = focusCandidate(r);

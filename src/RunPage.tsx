@@ -3,7 +3,7 @@ import { type Candidate, type EventPage, isTerminal, type ProposedTest, renderRe
 import { api, ApiFailure, type Result } from "./api";
 import { Rabbit } from "./Hole";
 import {
-  CANDIDATE_STATUS, candidateGroups, elapsed, failedSearches, focusCandidate, isActive, lastWorkingPhase, MARK, mergeEvents, money,
+  CANDIDATE_STATUS, candidateGroups, candidateNote, elapsed, failedSearches, focusCandidate, isActive, lastWorkingPhase, MARK, mergeEvents, money,
   OUTCOME_TEXT, priorComparison, progress, SOURCE_LABEL, soFar, STATUS_LABEL, statusDetail, stopReasonText, tally, uncertainty,
 } from "./runlogic";
 import "./run.css";
@@ -109,6 +109,31 @@ function Download({ name, type, body, children }: { name: string; type: string; 
   return <button type="button" className="ghost" onClick={save}>{children}</button>;
 }
 
+function IdeaActions({ candidate, report }: { candidate: Candidate; report: Report }) {
+  const [message, setMessage] = useState("");
+  const note = () => candidateNote(candidate, report);
+  async function copy() {
+    const fallback = "Use Download idea to save this note.";
+    if (!navigator.clipboard?.writeText) {
+      setMessage(fallback);
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(note());
+      setMessage("Idea copied.");
+    } catch {
+      setMessage(fallback);
+    }
+  }
+  return (
+    <div className="idea-actions" role="group" aria-label={`Save ${candidate.name}`}>
+      <button type="button" className="ghost" onClick={copy}>Copy idea</button>
+      <Download name={`rabbithole-${report.run_id}-${candidate.id}.txt`} type="text/plain;charset=utf-8" body={note}>Download idea</Download>
+      <span role="status">{message}</span>
+    </div>
+  );
+}
+
 function Steps({ run, events }: { run: RunView; events: RunEvent[] }) {
   const steps = progress(run, lastWorkingPhase(events));
   const word = { done: "done", now: "in progress", todo: "not started", skipped: "not needed", halted: "stopped here" };
@@ -207,6 +232,7 @@ function CandidateCard({ c, report, open, focused }: { c: Candidate; report: Rep
       {c.counterevidence.length > 0 && <div className="counter"><h4>Counterevidence and open questions</h4><ul>{c.counterevidence.map((x) => <li key={x}>{x}</li>)}</ul></div>}
       {c.supporting.length > 0 && <details className="links"><summary>Evidence linked to this candidate ({c.supporting.length})</summary><ul>{c.supporting.map((l) => <li key={l.source_id + l.reason}><Cite id={l.source_id} report={report} /> <em>{l.stance}</em> {l.reason}</li>)}</ul></details>}
       {c.proposed_test && !rec && <details className="links"><summary>Its proposed test, not run</summary><TestBody t={c.proposed_test} report={report} /></details>}
+      {!focused && <IdeaActions candidate={c} report={report} />}
     </>
   );
   return (
@@ -301,6 +327,7 @@ export function RunPage({ id, onHome, onNewRequest }: { id: string; onHome: () =
             <p className="summary">{report.assessment.summary}</p>
             {focus && <PriorWork candidate={focus} report={report} />}
             <p className="next"><b>Next action.</b> {report.assessment.next_action}</p>
+            {focus && <IdeaActions key={focus.id} candidate={focus} report={report} />}
             {report.question.interpreted !== report.question.original && <p className="interp">Interpreted as: “{report.question.interpreted}”</p>}
             {(report.question.in_scope.length > 0 || report.question.out_of_scope.length > 0) && <p className="interp">{report.question.in_scope.length > 0 && <>In scope: {report.question.in_scope.join("; ")}. </>}{report.question.out_of_scope.length > 0 && <>Out of scope: {report.question.out_of_scope.join("; ")}.</>}</p>}
           </> : active ? <>

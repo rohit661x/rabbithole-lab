@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { reportProblems, type RunEvent, type RunView, STOP_REASONS, validateRequest } from "../../packages/contracts/src/index.ts";
 import { fixture, FIXTURE_IDS } from "../../src/fixtures.ts";
 import {
-  addPhrase, ALPHA_LIMITS, elapsed, apiBaseFrom, CAPS, candidateGroups, cardFromPrepared, cardToRequest, checkCard, CYCLES, lastWorkingPhase,
+  addPhrase, ALPHA_LIMITS, elapsed, apiBaseFrom, CAPS, candidateGroups, candidateNote, cardFromPrepared, cardToRequest, checkCard, CYCLES, lastWorkingPhase,
   mergeEvents, newCard, priorComparison, progress, snippets, soFar, statusLine, STOP_REASON, stopReasonText, uncertainty, willWont,
 } from "../../src/runlogic.ts";
 
@@ -204,4 +204,20 @@ test("prior-work comparisons require inspected content and a source in the repor
   assert.equal(metadata.difference, undefined);
   assert.equal(priorComparison(candidate, { ...report, sources: [] }).source, undefined);
   assert.equal(priorComparison({ ...candidate, prior_work: null }, report).source, undefined);
+});
+
+test("an idea note carries the proposed test, its falsifier and the stored source URL", () => {
+  const report = fixture("fixture").report!;
+  const candidate = report.candidates.find((c) => c.proposed_test?.falsification && c.prior_work?.closest_source_id)!;
+  const source = report.sources.find((s) => s.id === candidate.prior_work?.closest_source_id)!;
+  const note = candidateNote(candidate, report);
+  for (const part of [candidate.hypothesis, candidate.proposed_test!.summary, candidate.proposed_test!.falsification!, source.url]) {
+    assert.ok(note.includes(part));
+  }
+  assert.ok(note.includes("Proposed test (not run)"));
+  const partial = candidateNote({ ...candidate, prior_work: null, proposed_test: null }, report);
+  assert.ok(partial.includes("does not link a closest source"));
+  assert.ok(partial.includes("does not record an experiment"));
+  const incomplete = candidateNote({ ...candidate, proposed_test: { ...candidate.proposed_test!, falsification: null } }, report);
+  assert.ok(incomplete.includes("does not specify a result"));
 });

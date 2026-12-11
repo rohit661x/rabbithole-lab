@@ -55,6 +55,10 @@ main.runpage { display:block; height:auto; min-height:100dvh; background:var(--p
 .strip .skipped { color:#a08a75; } .strip .skipped b { font-weight:400; text-decoration:line-through; text-decoration-color:#a08a7588; }
 .strip .halted { background:#ff9c82; color:#3b1206; } .strip .halted b::before { content:"■ "; }
 .rp-head .meta { display:flex; flex-wrap:wrap; gap:4px 18px; margin-top:16px; font-size:14px; color:#e6d2ba; font-variant-numeric:tabular-nums; }
+.idea-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-top:16px; }
+.idea-actions .ghost { color:var(--ink); border-color:var(--line); min-height:44px; }
+.idea-actions .ghost:hover { background:#ece5cf; border-color:var(--ink); }
+.idea-actions [role="status"] { font-size:14px; color:var(--soft); }
 .rp-head .actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:20px; } .copied { font-size:14px; color:#ffd166; }
 .cancel-note { font-size:15px; color:#ffd166; font-weight:600; }
 .confirm { flex-basis:100%; background:#2a1810; border:2px solid #ff9c82; border-radius:16px; padding:14px 16px; font-size:15px; line-height:1.45; } .confirm>div { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
