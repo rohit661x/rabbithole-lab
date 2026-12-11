@@ -60,5 +60,5 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
     entry: "sdk-typescript/src/index.js",
     shim: (e) => ({ js: `export * from "./${e}";\n`, dts: `export * from "./${e}";\n` }),
   });
-  console.log(`built ${dist}`);
+  console.error(`built ${dist}`);
 }
