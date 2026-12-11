@@ -50,7 +50,7 @@ test("the verified workspace controls every telemetry read", async () => {
   assert.equal((await call("GET", path, { token: "jwt-alice" })).status, 200);
 });
 
-test("the bounded event prefix distinguishes empty, exactly full and truncated reads", async () => {
+test("the bounded event prefix distinguishes empty, full and truncated reads and hands off its cursor", async () => {
   const { call, id, row, path, store } = await runFixture();
   const count = TELEMETRY_EVENT_LIMIT;
   store.events_.set(id, []);
@@ -69,6 +69,16 @@ test("the bounded event prefix distinguishes empty, exactly full and truncated r
     limit: count, included: count, last_included_cursor: 10 * count, last_included_at: row.created_at,
     truncated: true, retries: 0, job_failures: 0, completed_reviews: count, strategy_revisions: 0,
   });
+
+  // Events can arrive between inspecting telemetry and following its continuation cursor.
+  const lookahead = records[count];
+  const later = { ...lookahead, id: lookahead.id + 13, type: "job.retry" };
+  records.push(later);
+  const tail = await call("GET", `/v1/runs/${id}/events?after=${window.last_included_cursor}`);
+  assert.equal(tail.status, 200);
+  assert.deepEqual(tail.body.events, [lookahead, later]);
+  assert.equal(tail.body.next_cursor, later.id);
+  assert.deepEqual((await call("GET", path)).body.event_window, window);
 });
 
 test("a frozen partial report exposes measured counts only, independent of current costs", async () => {
@@ -93,3 +103,26 @@ test("a frozen partial report exposes measured counts only, independent of curre
   assert.notEqual(next.current_usage.settled_cost_usd, body.current_usage.settled_cost_usd);
   assert.deepEqual(next.published_report, body.published_report);
 });
+
+for (const read of ["events", "getReport"] as const) {
+  test(`an interrupted ${read} read fails telemetry and a retry returns the available data`, async (t) => {
+    const { call, id, row, path, store } = await runFixture();
+    row.status = "stopped";
+    row.report_completeness = "partial";
+    const report = sampleReport(id);
+    report.execution.completeness = "partial";
+    store.reports.set(id, report);
+    t.mock.method(store, read, async () => { throw new Error("fixture read interruption"); }, { times: 1 });
+
+    const interrupted = await call("GET", path);
+    assert.equal(interrupted.status, 500);
+    assert.equal(interrupted.body.error.code, "internal_error");
+    assert.equal(interrupted.body.event_window, undefined);
+    assert.equal(interrupted.body.published_report, undefined);
+
+    const retried = await call("GET", path);
+    assert.equal(retried.status, 200);
+    assert.equal(retried.body.event_window.included, 1);
+    assert.equal(retried.body.published_report.revision, report.revision);
+  });
+}
