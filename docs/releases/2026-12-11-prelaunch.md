@@ -75,3 +75,15 @@ python3 -m venv "$browser_env"
 ```
 
 If Chromium is already installed, set `CHROMIUM_PATH` to its absolute executable path for the last command and skip the Playwright browser installation. CI uses Playwright’s pinned browser. A successful **Exercise the public lab journey in Chromium** step on a revision records this local browser result. Production alias checks are recorded separately.
+
+## Concurrent telemetry checkpoint
+
+A local PGlite regression test places a worker's partial-report publication between the run-row read and the event-prefix read of one HTTP telemetry request. A second poll observes the published report. A later settlement releases an outstanding reservation and updates current costs while preserving the published summary. All worker inputs use fake model and search services.
+
+The API tests also exercise an interrupted event read, an interrupted report read and continuation beyond the 200-event prefix while another event arrives. To reproduce after `npm ci`, run:
+
+```sh
+node --test --test-concurrency=1 tests/api/telemetry.test.ts tests/integration/e2e.test.ts
+```
+
+These are deterministic interleavings in the local database and API harness. They do not measure production contention. This checkpoint adds regression coverage and [consumer guidance](../run-telemetry.md) and requires no migration or Edge Function deployment.

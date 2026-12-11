@@ -53,7 +53,7 @@ async function world(review: (claim: string) => ReturnType<typeof verdict>) {
     }
     throw new Error("did not settle");
   };
-  return { db, store, call, drain, model };
+  return { db, store, call, drain, model, deps };
 }
 
 test("a run started over HTTP adapts once, passes in cycle 2, and returns a publishable report", async () => {
@@ -169,4 +169,57 @@ test("the minimum cap stops on budget_limit, never exceeds the cap, and still pu
   const res = await w.call("GET", `/v1/runs/${id}/result`);
   assert.equal(res.status, 200);
   assert.deepEqual(reportProblems(res.body.report), []);
+});
+
+test("telemetry can see a later event window while a cancelled run publishes its partial report", async (t) => {
+  const w = await world(() => verdict(["pass", "pass", "pass", "pass"]));
+  const created = await w.call("POST", "/v1/runs", { question: QUESTION });
+  const id = created.body.run_id;
+  const path = `/v1/runs/${id}/telemetry`;
+  const [plan] = await w.store.claim(1, 150);
+  await executeJob(plan, w.deps);
+  const [explore] = await w.store.claim(1, 150);
+  const pending = await w.store.reserve({ job_id: explore.id, attempt: explore.attempt }, { kind: "model", micros: 1200 });
+  assert.ok(pending.ok);
+  await w.store.settle(pending.reservation_id, { uncertain: true });
+  await executeJob(explore, w.deps);
+  await w.call("POST", `/v1/runs/${id}/cancel`);
+  const before = await w.call("GET", path);
+  assert.equal(before.status, 200);
+  assert.equal(before.body.status, "cancelling");
+  assert.equal(before.body.current_usage.reconciliation, "pending");
+  assert.equal(before.body.current_usage.reserved_cost_usd, "0.001200");
+
+  // The run row has been read. Let a worker publish before the event-prefix RPC runs.
+  const events = w.store.events.bind(w.store);
+  t.mock.method(w.store, "events", async (...args: Parameters<RunStore["events"]>) => {
+    assert.deepEqual(await w.drain(), ["assemble"]);
+    return events(...args);
+  }, { times: 1 });
+  const during = await w.call("GET", path);
+  assert.equal(during.status, 200);
+  assert.equal(during.body.status, "cancelling");
+  assert.equal(during.body.finished_at, null);
+  assert.equal(during.body.published_report, null);
+  assert.deepEqual(during.body.current_usage, before.body.current_usage);
+  assert.ok(during.body.event_window.last_included_cursor > before.body.event_window.last_included_cursor);
+
+  const published = await w.call("GET", path);
+  assert.equal(published.status, 200);
+  assert.equal(published.body.status, "cancelled");
+  assert.equal(published.body.report_completeness, "partial");
+  assert.ok(published.body.published_report.sources_inspected > 0);
+  assert.deepEqual(published.body.event_window, during.body.event_window);
+  assert.equal(published.body.current_usage.reserved_cost_usd, "0.001200");
+
+  // A late settlement changes current usage even after the report is frozen.
+  await w.store.settle(pending.reservation_id, { micros: 700, input_tokens: 8, output_tokens: 3 });
+  const settled = await w.call("GET", path);
+  assert.equal(settled.status, 200);
+  assert.equal(settled.body.current_usage.reserved_cost_usd, "0.000000");
+  assert.equal(settled.body.current_usage.reconciliation, "settled");
+  assert.equal(settled.body.current_usage.settled_cost_usd, (Number(published.body.current_usage.settled_cost_usd) + 0.000700).toFixed(6));
+  assert.equal(settled.body.current_usage.input_tokens, published.body.current_usage.input_tokens + 8);
+  assert.equal(settled.body.current_usage.output_tokens, published.body.current_usage.output_tokens + 3);
+  assert.deepEqual(settled.body.published_report, published.body.published_report);
 });
