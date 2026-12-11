@@ -14,8 +14,8 @@ export { RabbitholeError as ApiFailure };
 export type ApiKey = ApiKeyInfo;
 export type NewApiKey = CreatedKey;
 
-// Reads use an existing guest session and never create an account; starting a run or creating
-// a key may create one. A missing session surfaces as "unauthorized".
+// Reads use an existing guest session. Previewing a draft, starting a run or creating a key
+// can start a guest session for the visitor.
 const session = async () => (await supabase.auth.getSession()).data.session?.access_token;
 const reader = new Rabbithole({ baseUrl: API_BASE, client: "web", accessToken: session });
 const actor = new Rabbithole({ baseUrl: API_BASE, client: "web", accessToken: async () => (await ensureUser())?.access_token });
@@ -32,6 +32,7 @@ const plain = <T,>(p: Promise<T>): Promise<T> => p.catch((e) => {
 export type Result = { ready: true; report: Report; current_usage: UsageSnapshot } | { ready: false; poll_after_seconds: number | null };
 
 export const api = {
+  previewRequest: (request: Parameters<Rabbithole["runs"]["preview"]>[0], signal: AbortSignal) => plain(actor.runs.preview(request, { signal })),
   createRun: (request: Parameters<Rabbithole["runs"]["create"]>[0], idempotencyKey: string) => plain(actor.runs.create(request, { idempotencyKey })),
   listRuns: () => plain(reader.runs.list()),
   getRun: (runId: string) => plain(reader.runs.get(runId)),

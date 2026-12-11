@@ -32,6 +32,15 @@
 .go { display:flex; flex-wrap:wrap; align-items:center; gap:14px 22px; }
 .request .open,.runpage .open { background:var(--carrot); color:#210e03; font-weight:700; font-size:19px; padding:15px 26px; border-radius:15px; box-shadow:0 4px 0 var(--ink); } .request .open:hover,.runpage .open:hover { background:#ff7a3c; } .request .open:disabled { opacity:.6; cursor:wait; }
 .go .fine { max-width:36ch; }
+.request-preview { margin:20px 0 24px; padding-bottom:20px; border-bottom:1px solid var(--line); }
+.preview-action { min-height:44px; padding:9px 16px; border:2px solid var(--ink); border-radius:12px; color:var(--ink); font-weight:700; }
+.preview-action:hover:not(:disabled) { background:var(--paper); }
+.preview-action:disabled { opacity:.65; cursor:wait; }
+.request-preview .hint { margin-top:8px; }
+.confirmed-scope { margin-top:14px; padding:12px 16px; background:var(--paper); border-radius:10px; }
+.confirmed-scope div { display:grid; grid-template-columns:6rem minmax(0,1fr); gap:4px 12px; padding:4px 0; overflow-wrap:anywhere; }
+.confirmed-scope dt { font-weight:600; }
+@media (max-width:480px) { .confirmed-scope div { grid-template-columns:1fr; gap:0; } }
 @media (max-width:860px) { .limits { gap:18px; } .request .two { gap:0; } .request .q-input { font-size:19px; } }
 
 /* ---------- The run page ---------- */
