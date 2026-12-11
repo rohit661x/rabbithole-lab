@@ -63,7 +63,7 @@ test("the will and won't line reflects the card", () => {
   const w = willWont(newCard({ question: q, sources: ["openalex"], max_cycles: 1, include_datasets: true, max_cost_usd: "0.25" }));
   assert.match(w.will, /search OpenAlex/);
   assert.match(w.will, /one cycle/);
-  assert.match(w.will, /open datasets/);
+  assert.match(w.will, /datasets on DataCite/);
   assert.match(w.will, /\$0\.25/);
   assert.match(w.wont, /won't read full texts, run experiments/);
 });

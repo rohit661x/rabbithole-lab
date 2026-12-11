@@ -35,7 +35,7 @@ function ConfirmedScope({ request }: { request: NormalizedRequest }) {
       <div><dt>Question</dt><dd>{request.question}</dd></div>
       <div><dt>In scope</dt><dd>{constraints.in_scope.join(" · ") || "As described in the question"}</dd></div>
       <div><dt>Out of scope</dt><dd>{constraints.out_of_scope.join(" · ") || "No exclusions specified"}</dd></div>
-      <div><dt>Sources</dt><dd>{constraints.allowed_sources.map((s) => SOURCE_LABEL[s]).join(", ")}{constraints.include_datasets && " · Open dataset search included"}</dd></div>
+      <div><dt>Sources</dt><dd>{constraints.allowed_sources.map((s) => SOURCE_LABEL[s]).join(", ")}{constraints.include_datasets && " · DataCite dataset search enabled"}</dd></div>
       <div><dt>Limits</dt><dd>{money(budget.max_cost_usd)} maximum · Up to {budget.max_cycles} {budget.max_cycles === 1 ? "cycle" : "cycles"}, {budget.max_searches} searches and {duration}</dd></div>
     </dl>
   );
@@ -117,9 +117,17 @@ export function RequestCard({ initial, labName, onStarted }: { initial: Card; la
       </div>
 
       <fieldset className="toggles">
-        <legend>Sources</legend>
+        <legend>Paper indexes</legend>
         <div className="pills">{SOURCES.map((s) => <label key={s} className="pill"><input type="checkbox" checked={card.sources.includes(s)} onChange={(e) => set("sources", e.target.checked ? [...card.sources, s] : card.sources.filter((x) => x !== s))} /><span>{SOURCE_LABEL[s]}</span></label>)}</div>
+        <p className="hint">Agents choose among the checked indexes. PubMed covers medicine and the life sciences.</p>
       </fieldset>
+
+      <label className="switch"><input type="checkbox" checked={card.include_datasets} onChange={(e) => set("include_datasets", e.target.checked)} /><span>Find datasets for proposed tests on DataCite</span></label>
+      <button type="button" className="source-preset" onClick={() => {
+        clearPreview();
+        setProblems([]);
+        setCard(current => ({ ...current, sources: ["pubmed"], include_datasets: true }));
+      }}>Use PubMed only for papers + DataCite for datasets</button>
 
       <div className="limits">
         <div className="fixed">
@@ -139,7 +147,6 @@ export function RequestCard({ initial, labName, onStarted }: { initial: Card; la
         </fieldset>
       </div>
 
-      <label className="switch"><input type="checkbox" checked={card.include_datasets} onChange={(e) => set("include_datasets", e.target.checked)} /><span>Look for open datasets a test could use</span></label>
 
       <div className="willwont"><p><b>What it will do.</b> {will}</p><p><b>What it won't.</b> {wont}</p></div>
 

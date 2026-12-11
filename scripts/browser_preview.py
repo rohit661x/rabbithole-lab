@@ -42,6 +42,9 @@ def check_preview(browser, origin, make_page):
         page.get_by_role("button", name="I already have a precise question").first.click()
         editor = page.get_by_role("textbox", name="Question", exact=True)
         expect(editor).to_have_value(question)
+        page.get_by_role("button", name="Use PubMed only for papers + DataCite for datasets").click()
+        expect(page.get_by_role("checkbox", name="PubMed", exact=True)).to_be_checked()
+        expect(page.get_by_role("checkbox", name="Find datasets for proposed tests on DataCite")).to_be_checked()
         card = page.get_by_role("region", name="Request preview")
         card.get_by_role("button", name="Preview request").click()
         expect(card.get_by_role("alert")).to_have_text("Fixture could not validate this draft.")
@@ -51,6 +54,9 @@ def check_preview(browser, origin, make_page):
         expect(card.get_by_text("Rabbithole confirmed these settings.", exact=False)).to_be_visible()
         assert guest_requests == ["signup"], "Expected one simulated guest signup"
         assert len(attempts) == 2 and attempts[0] == attempts[1], "Retry changed the submitted draft"
+        expect(card.get_by_text("PubMed · DataCite dataset search enabled", exact=True)).to_be_visible()
+        assert attempts[1]["constraints"]["allowed_sources"] == ["pubmed"]
+        assert attempts[1]["constraints"]["include_datasets"] is True
         assert attempts[1]["question"] == question
     finally:
         context.close()

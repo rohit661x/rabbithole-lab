@@ -49,6 +49,22 @@ A successful response is HTTP 200. The budget is an upper bound for a future lau
 
 For the TypeScript SDK call `await rh.runs.preview(draft)`. In an MCP host ask it to call **only** `rabbithole_preview_research`, giving it the question and flat options such as `max_cost_usd` and `max_cycles`. Both transports return the same preview object. Malformed drafts return `invalid_request` and unsupported limits return `unsupported_constraint`. Preview as often as needed. To launch intentionally, submit the original input draft through the regular create path with an idempotency key. The normalized response includes output-only defaults such as a nullable context.
 
+### PubMed papers and DataCite datasets
+
+In the request editor, choose **Use PubMed only for papers + DataCite for datasets**. You can still add other paper indexes or turn dataset discovery off. For the HTTP, SDK or MCP preview, send this request body:
+
+```json
+{
+  "question": "How does evening light exposure relate to sleep onset?",
+  "constraints": {
+    "allowed_sources": ["pubmed"],
+    "include_datasets": true
+  }
+}
+```
+
+Preview validates the settings without searching. During research, paper searches stay within the allowed indexes. Reviewers query DataCite when dataset discovery is enabled and a candidate supplies a dataset query, subject to the search budget. A dataset DOI is a lead for a proposed test. The worker does not download the data or check access rights. PubMed works without an account; the worker supports an optional server-side `NCBI_API_KEY`. DataCite public dataset discovery requires no credential.
+
 ## Launch with curl
 
 ```sh
