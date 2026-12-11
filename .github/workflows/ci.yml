@@ -23,11 +23,15 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - run: npm ci
+      - name: Install locked project dependencies into a fresh cache
+        run: npm ci --cache "$RUNNER_TEMP/rabbithole-npm"
+      - name: Install and exercise packed SDK and stdio MCP offline
+        run: npm run check:packages
+        env:
+          npm_config_cache: ${{ runner.temp }}/rabbithole-npm
       - run: npm run typecheck
       - run: npm test
       - name: Build

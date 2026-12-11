@@ -46,3 +46,14 @@ git commit -m "Restore the verified pre-launch prototype"
 Review the commit, run its tests and integrate the restore through main. When the selected tag already matches main, the worktree will have nothing to commit. Vercel deploys main. For a cross-stack restore, deploy the Edge Functions from that same checkout, check public health and OpenAPI, and use the acceptance procedure corresponding to that revision. Keep private data in place. Release-specific reverting and tagged-tree restoration both preserve Git history.
 
 The remaining iterations are tracked in the [prototype plan](../superpowers/plans/2026-12-11-prototype-release.md). For endpoint behavior and evidence definitions, see the [API](../api.md), [private telemetry](../run-telemetry.md) and [offline audit](../evaluation.md).
+
+## Linux packaged-client checkpoint
+
+The v2 release verified the public example, installed clients and six offline historical controls. Its [release notes and original acceptance results](https://github.com/rohit661x/rabbithole-lab/releases/tag/prototype-prelaunch-v2) remain attached to `4bc039e`.
+
+The follow-up fixes a reproducible failure on Linux. An empty npm cache populated by `npm ci` held dependency archives, but the previous consumer install still requested registry metadata and stopped with `ENOTCACHED`. The new consumer uses the repository lockfile and installs both built tarballs offline. It compiles a TypeScript consumer, discovers the preview tool over stdio, and verifies error handling and retry behavior against a loopback fixture.
+
+- Linux x64, Node 24.24.0 and npm 11.21.3: a fresh cache installed 136 project packages. The isolated offline install added 97 packages. Each client received a 422 for an unsupported budget, retried a 503 on a valid request and received the expected preview. The fixture counted exactly six preview requests.
+- The local test suite passed all 280 tests with test-file concurrency set to two. Frontend type checking, the production frontend build, SDK and MCP builds, the offline report audit and the six historical calibration checks passed. No research provider participated.
+- The workflow runs the clean consumer check on Ubuntu with Node 22. A successful `checks` job on the revision records the CI result. [Reproduce the package check](../packaged-clients.md)
+- To undo the checkpoint in a fresh branch from current main, run `git revert -m 1 <checkpoint-merge-sha>`, test the result and merge through a pull request. The original v2 tag preserves the full tree from before the change. This checkpoint changes CI, the test harness and documentation. It requires no database or function migration.
