@@ -1,0 +1,12 @@
+{
+  "papers": [{
+    "arxiv_id": "2609.24150",
+    "title": "Acceptance-Aware Draft Model Training for Speculative Decoding",
+    "v1_date": "2026-09-21",
+    "v1_excerpts": [
+      "maximizes the expected accepted length under greedy verification",
+      "improve acceptance length over conventional KL-based training"
+    ],
+    "other_releases": []
+  }]
+}

@@ -65,6 +65,7 @@ export function toRunView(row: RunRow, b: LinkBases): RunView {
     research_outcome: row.research_outcome,
     report_completeness: row.report_completeness,
     stop_reason: row.stop_reason,
+    ...(row.request.forward_evaluation_opt_in === true ? { forward_evaluation_opt_in: true as const } : {}),
     visibility: row.visibility,
     question: row.request.question,
     client: row.client,

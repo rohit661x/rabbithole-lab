@@ -131,12 +131,15 @@ Retry only retryable errors, with backoff. Unknown routes are `404 not_found`; a
 | `GET /v1/runs/{id}/result?format=json` | `{ report, current_usage }`, or `format=markdown` for `text/markdown` |
 | `GET /v1/runs/{id}/report.md` | The report as Markdown |
 | `GET /v1/runs/{id}/events?after=&limit=` | `{ events, next_cursor, done }`. Pass `next_cursor` as `after`. `done` means no more events will come |
+| `GET /v1/runs/{id}/ledger` or `runs.ledger(id)` | One entry per attempted research step, including charges across retries, provider search results, new source IDs, candidate IDs and recorded review or strategy changes. Available to the run's workspace while it runs and after it finishes. |
 | `POST /v1/runs/{id}/cancel` | RunView. Idempotent; a finished run is returned unchanged |
 | `POST /v1/keys` `{ "name": "laptop" }` | `201` with the raw `key` (shown once) and its `prefix` |
 | `GET /v1/keys` | `{ keys: [...] }`, never the secret |
 | `DELETE /v1/keys/{id}` | `{ id, revoked: true }` |
 | `POST /mcp` | Hosted MCP endpoint (below) |
 | `GET /openapi.json`, `GET /v1/health` | No credential needed |
+
+Ledger amounts are in millionths of a US dollar. A settled charge records estimated spend from provider usage. Reserved and pending amounts remain outstanding, and a released reservation costs zero. The ledger covers private research jobs beginning with the plan. Earlier guided questions are outside its accounting.
 
 The API also answers under `/api/v1/...` when reached through a proxy that forwards that path. CORS allows any origin with `Authorization`, `Content-Type`, `Idempotency-Key` and `X-Rabbithole-Client`.
 
@@ -229,3 +232,9 @@ Each host has its own connector, authentication and transport support, so treat 
 | `npm run build:mcp` | `packages/mcp-server/dist/index.js` (executable; runtime dependency `@modelcontextprotocol/sdk`) |
 
 Both compile with `tsc` (`rewriteRelativeImportExtensions`) and post-process `.d.ts` specifiers; see `packages/sdk-typescript/build.mjs`.
+
+### Optional forward evaluation
+
+A launch is private by default. The owner may explicitly send `"forward_evaluation_opt_in": true` in `POST /v1/runs` to enroll it in comparison with later publications. The choice is part of the immutable request. Omitting it or sending `false` preserves ordinary launch behavior, including existing idempotency keys. A terminal report for an enrolled run is frozen with its revision, a SHA-256 fingerprint of the request and report, and its actual freeze timestamp. It becomes due for comparison six calendar months from launch. Automated scoring is deferred.
+
+`GET /v1/runs/{run_id}/adoption` returns `{ "signals": [...] }` to the enrolled run's workspace. `POST` at that URL records `{ "candidate_id": "C1.1", "action": "pursuing" }` for a candidate in the frozen report. Valid actions are `test_plan_opened`, `copied`, `exported` and `pursuing`. Repeat submissions return the original `recorded_at` timestamp. These observations describe actions taken in the app. The API never infers an external experiment, citation or successful result. A run in another workspace, an unenrolled run, or a candidate outside the frozen report returns 404.

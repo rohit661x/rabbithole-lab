@@ -23,6 +23,8 @@ export { RabbitholeError, type RabbitholeErrorInit, type SdkErrorCode } from "./
 // The contract, re-exported so callers need one import.
 export type {
   AcceptResponse,
+  AdoptionAction,
+  AdoptionSignal,
   ApiError,
   ApiErrorBody,
   Candidate,
@@ -43,6 +45,7 @@ export type {
   ResearchOutcome,
   ResearchRequest,
   RunEvent,
+  RunLedger,
   RunList,
   RunListItem,
   RunView,

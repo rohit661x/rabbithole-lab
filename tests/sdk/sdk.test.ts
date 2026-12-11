@@ -209,16 +209,18 @@ test("end to end against the real router: create, retry, wait, markdown, cancel"
   const srv = await serve((req) => handle(req, deps));
   try {
     const rh = new Rabbithole({ apiKey: ALICE_KEY, baseUrl: `${srv.url}/research-api` });
-    const a = await rh.runs.create({ question: QUESTION, budget: { max_cycles: 1 } }, { idempotencyKey: "e2e" });
+    const a = await rh.runs.create({ question: QUESTION, forward_evaluation_opt_in: true, budget: { max_cycles: 1 } }, { idempotencyKey: "e2e" });
     assert.equal(a.created, true);
     assert.equal(store.runs.get(a.run_id)!.client, "sdk");
-    assert.equal((await rh.runs.create({ question: QUESTION, budget: { max_cycles: 1 } }, { idempotencyKey: "e2e" })).run_id, a.run_id);
+    assert.equal((await rh.runs.create({ question: QUESTION, forward_evaluation_opt_in: true, budget: { max_cycles: 1 } }, { idempotencyKey: "e2e" })).run_id, a.run_id);
     await assert.rejects(rh.runs.create({ question: QUESTION }, { idempotencyKey: "e2e" }), { code: "idempotency_conflict", status: 409 });
     await assert.rejects(rh.runs.result(a.run_id), { code: "not_ready" });
     store.finish(a.run_id, sampleReport(a.run_id));
     const r = await rh.runs.waitForResult(a.run_id, { timeoutMs: 5_000 });
     assert.equal(r.report.assessment.outcome, "candidate_passed_checks");
     assert.match(await rh.runs.markdown(a.run_id), /Proposed test \(not run\)/);
+    const signal = await rh.runs.recordAdoption(a.run_id, "C2.2", "pursuing");
+    assert.deepEqual((await rh.runs.adoption(a.run_id)).signals, [signal]);
     assert.equal((await rh.runs.cancel(a.run_id)).status, "completed");
     assert.equal((await rh.runs.list()).runs.length, 1);
     assert.equal((await rh.runs.events(a.run_id)).events[0].type, "run.accepted");

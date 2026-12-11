@@ -273,6 +273,170 @@
         }
       }
     },
+    "/v1/runs/{run_id}/adoption": {
+      "get": {
+        "tags": [
+          "runs"
+        ],
+        "operationId": "getAdoption",
+        "summary": "List observed candidate actions for an enrolled run",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "First observation per candidate and action",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "signals": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/AdoptionSignal"
+                      }
+                    }
+                  },
+                  "required": [
+                    "signals"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: malformed parameter or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized: missing, invalid, expired or revoked credential",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no such run in your workspace (another workspace's run looks the same)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "runs"
+        ],
+        "operationId": "recordAdoption",
+        "summary": "Record an action on one candidate in an enrolled, frozen report",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "candidate_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 100
+                  },
+                  "action": {
+                    "type": "string",
+                    "enum": [
+                      "test_plan_opened",
+                      "copied",
+                      "exported",
+                      "pursuing"
+                    ]
+                  }
+                },
+                "required": [
+                  "candidate_id",
+                  "action"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Original, idempotent observation",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdoptionSignal"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: malformed parameter or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized: missing, invalid, expired or revoked credential",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no such run in your workspace (another workspace's run looks the same)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/runs/{run_id}/result": {
       "get": {
         "tags": [
@@ -414,6 +578,68 @@
           },
           "409": {
             "description": "not_ready or run_terminal",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/runs/{run_id}/ledger": {
+      "get": {
+        "tags": [
+          "runs"
+        ],
+        "operationId": "getRunLedger",
+        "summary": "Usage, recorded searches and changes for each attempted research step",
+        "parameters": [
+          {
+            "name": "run_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Current workspace-owned ledger. Amounts are in millionths of a US dollar.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunLedger"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "invalid_request: malformed parameter or body",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "unauthorized: missing, invalid, expired or revoked credential",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorBody"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "not_found: no such run in your workspace (another workspace's run looks the same)",
             "content": {
               "application/json": {
                 "schema": {
@@ -865,6 +1091,236 @@
       }
     },
     "schemas": {
+      "RunLedger": {
+        "type": "object",
+        "properties": {
+          "run_id": {
+            "type": "string"
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "key": {
+                  "type": "string"
+                },
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "plan",
+                    "explore",
+                    "synthesize",
+                    "review",
+                    "decide",
+                    "adapt",
+                    "assemble"
+                  ]
+                },
+                "cycle": {
+                  "type": "integer"
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "queued",
+                    "running",
+                    "done",
+                    "failed",
+                    "cancelled"
+                  ]
+                },
+                "attempts": {
+                  "type": "integer"
+                },
+                "charges": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "kind": {
+                        "type": "string",
+                        "enum": [
+                          "model",
+                          "search"
+                        ]
+                      },
+                      "label": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "model": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "attempt": {
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "state": {
+                        "type": "string",
+                        "enum": [
+                          "reserved",
+                          "pending",
+                          "settled",
+                          "released"
+                        ]
+                      },
+                      "reserved_micros": {
+                        "type": "integer"
+                      },
+                      "actual_micros": {
+                        "anyOf": [
+                          {
+                            "type": "integer"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "input_tokens": {
+                        "type": "integer"
+                      },
+                      "output_tokens": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "label",
+                      "model",
+                      "attempt",
+                      "state",
+                      "reserved_micros",
+                      "actual_micros",
+                      "input_tokens",
+                      "output_tokens"
+                    ]
+                  }
+                },
+                "searches": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "provider": {
+                        "type": "string"
+                      },
+                      "query": {
+                        "type": "string"
+                      },
+                      "ok": {
+                        "type": "boolean"
+                      },
+                      "count": {
+                        "type": "integer"
+                      }
+                    },
+                    "required": [
+                      "provider",
+                      "query",
+                      "ok",
+                      "count"
+                    ]
+                  }
+                },
+                "sources_added": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "candidate_ids": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "changes": {
+                  "type": "object",
+                  "properties": {
+                    "criteria_fixed": {
+                      "type": "integer"
+                    },
+                    "review_status": {
+                      "type": "string"
+                    },
+                    "checks": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "criterion_id": {
+                            "type": "string"
+                          },
+                          "result": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "criterion_id",
+                          "result"
+                        ]
+                      }
+                    },
+                    "strategy_version": {
+                      "type": "integer"
+                    },
+                    "strategy_reason": {
+                      "type": "string"
+                    },
+                    "decision": {
+                      "type": "string"
+                    },
+                    "published_revision": {
+                      "type": "integer"
+                    },
+                    "skipped": {
+                      "type": "string"
+                    }
+                  },
+                  "required": []
+                }
+              },
+              "required": [
+                "key",
+                "kind",
+                "cycle",
+                "status",
+                "attempts",
+                "charges",
+                "searches",
+                "sources_added",
+                "candidate_ids",
+                "changes"
+              ]
+            }
+          }
+        },
+        "required": [
+          "run_id",
+          "steps"
+        ]
+      },
       "ResearchRequest": {
         "type": "object",
         "properties": {
@@ -954,6 +1410,11 @@
             },
             "required": [],
             "additionalProperties": false
+          },
+          "forward_evaluation_opt_in": {
+            "type": "boolean",
+            "default": false,
+            "description": "Opt this private run into later evaluation and candidate action recording."
           },
           "metadata": {
             "type": "object",
@@ -1259,6 +1720,10 @@
               }
             ]
           },
+          "forward_evaluation_opt_in": {
+            "const": true,
+            "description": "Present only for explicitly enrolled runs."
+          },
           "clarification": {
             "type": "object",
             "properties": {
@@ -1336,6 +1801,32 @@
           "summary",
           "poll_after_seconds",
           "links"
+        ]
+      },
+      "AdoptionSignal": {
+        "type": "object",
+        "properties": {
+          "candidate_id": {
+            "type": "string"
+          },
+          "action": {
+            "type": "string",
+            "enum": [
+              "test_plan_opened",
+              "copied",
+              "exported",
+              "pursuing"
+            ]
+          },
+          "recorded_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "candidate_id",
+          "action",
+          "recorded_at"
         ]
       },
       "RunResult": {

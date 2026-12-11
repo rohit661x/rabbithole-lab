@@ -132,3 +132,6 @@ em { font-style:normal; white-space:nowrap; font-size:13px; color:var(--soft); }
   .home .start h1 { font-size:clamp(44px, 8vw, 60px); }
   .replay-heading { padding:14px 20px 0; }
 }
+
+.manual-link { display:grid; gap:5px; margin-top:8px; color:var(--soft); font-size:14px; }
+.manual-link input { width:100%; max-width:44rem; border:1px solid var(--line); border-radius:7px; background:white; color:var(--ink); padding:8px; font:inherit; }
