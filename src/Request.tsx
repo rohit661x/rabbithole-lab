@@ -28,13 +28,15 @@ type Preview =
 
 function ConfirmedScope({ request }: { request: NormalizedRequest }) {
   const { constraints, budget } = request;
+  const duration = budget.max_duration_seconds % 60 === 0
+    ? `${budget.max_duration_seconds / 60} min` : `${budget.max_duration_seconds} s`;
   return (
     <dl className="confirmed-scope">
       <div><dt>Question</dt><dd>{request.question}</dd></div>
       <div><dt>In scope</dt><dd>{constraints.in_scope.join(" · ") || "As described in the question"}</dd></div>
       <div><dt>Out of scope</dt><dd>{constraints.out_of_scope.join(" · ") || "No exclusions specified"}</dd></div>
       <div><dt>Sources</dt><dd>{constraints.allowed_sources.map((s) => SOURCE_LABEL[s]).join(", ")}{constraints.include_datasets && " · Open dataset search included"}</dd></div>
-      <div><dt>Limits</dt><dd>{money(budget.max_cost_usd)} maximum · Up to {budget.max_cycles} {budget.max_cycles === 1 ? "cycle" : "cycles"}</dd></div>
+      <div><dt>Limits</dt><dd>{money(budget.max_cost_usd)} maximum · Up to {budget.max_cycles} {budget.max_cycles === 1 ? "cycle" : "cycles"}, {budget.max_searches} searches and {duration}</dd></div>
     </dl>
   );
 }
@@ -146,7 +148,7 @@ export function RequestCard({ initial, labName, onStarted }: { initial: Card; la
           {preview.status === "error" ? "Retry preview" : "Preview request"}
         </button>
         <p className="hint" role="status">
-          {preview.status === "pending" ? "Checking your request…" : preview.status === "ready" ? "Rabbithole confirmed these settings. You can edit them before starting." : "Check the scope and limits for free before starting your run."}
+          {preview.status === "pending" ? "Checking your request…" : preview.status === "ready" ? "Rabbithole confirmed these settings. Your remaining allowance and available capacity are checked when you start." : "Check the scope and limits for free before starting your run."}
         </p>
         {preview.status === "ready" && <ConfirmedScope request={preview.request} />}
         {preview.status === "error" && <ul className="problems" role="alert">{preview.messages.map((message) => <li key={message}>{message}</li>)}</ul>}
