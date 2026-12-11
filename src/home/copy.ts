@@ -286,7 +286,7 @@ export const COPY = {
       },
       {
         q: "Does it run the experiment?",
-        a: "Not yet. Today every report ends with a proposed test: a baseline, what to measure and the result that would prove the idea wrong. Launching it on Rabbithole's compute is in preview, so talk to us if you want to be first.",
+        a: "Launch is in preview. Today every dig ends with the test plan: a baseline, what to measure and the result that would prove the idea wrong. Launched experiments on Rabbithole's compute open to the Lab plan first.",
       },
     ],
   },

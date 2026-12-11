@@ -94,7 +94,7 @@ One framed column, max 1240 px, rails on both sides, a `+` where rails meet rule
 | 3 | `notebook` | `[ −03 M ] · THE NOTEBOOK` | Signature piece. The surviving idea as a dated notebook entry: claim, closest earlier work, how to prove it wrong, "Proposed by" with a name field that signs the page. Keeps the heading id `get-title` and the link named "Explore the earworm sample report". | demo B |
 | 4 | `launch` | `[ −04 M ] · LAUNCH` `[ PREVIEW ]` | "Then Rabbithole runs the experiment." A launch console: queued and running experiments, days elapsed, a stop rule. You never touch a GPU or a queue. | agents |
 | 5 | `agents` | `[ −05 M ] · FOR AGENTS` | "One agent can dig a hundred holes." Tabbed code panel (Prompt, MCP, SDK, cURL), a 10 × 10 field of burrows lighting up, an "Are you an AI agent?" block, then the existing working `<Connect />` flow. | agents |
-| 6 | `specimens` | `[ −06 M ] · SPECIMENS` | A wall of real surviving ideas, each with its field, closest earlier work, how to prove it wrong, cost and time. | demo B |
+| 6 | `specimens` | `[ −06 M ] · SPECIMENS` | (component file `Wall.tsx`) A wall of real surviving ideas, each with its field, closest earlier work, how to prove it wrong, cost and time. | demo B |
 | 7 | `access` | `[ −07 M ] · ACCESS` | Three cells: Dig (free in alpha), Agents (API, SDK, MCP), Lab (launches on our compute, talk to us). Then an FAQ. | closing |
 | 8 | `labs` | `[ −08 M ] · YOUR TURN` | Closing statement, the question box again, the visitor's runs, and a real footer at the bottom of the burrow. | closing |
 
