@@ -13,4 +13,4 @@ const dist = buildPackage({
   shim: (e) => ({ js: `#!/usr/bin/env node\nimport "./${e}";\n`, dts: "export {};\n" }),
   executable: true,
 });
-console.log(`built ${dist}`);
+console.error(`built ${dist}`);
