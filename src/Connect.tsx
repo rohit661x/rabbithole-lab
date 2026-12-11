@@ -3,6 +3,7 @@ import { MCP_TOOLS } from "../packages/contracts/src/index.ts";
 import { AGENT_ACCESS, api, API_BASE, type ApiKey, ApiFailure, type NewApiKey } from "./api";
 import { supabase } from "./data";
 import { ALPHA_LIMITS, snippets } from "./runlogic";
+import { checkAgentConnection, type ConnectionResult } from "./agentConnection";
 
 const TOOL_SAYS: Record<string, string> = {
   rabbithole_start_research: "Start a bounded investigation",
@@ -17,21 +18,66 @@ function Copy({ text, label }: { text: string; label: string }) {
   return <button type="button" className="copy" onClick={copy} aria-label={label}>{done ? "Copied" : "Copy"}</button>;
 }
 
-const TABS = [["claude", "Claude Code"], ["json", "MCP config"], ["curl", "curl"], ["sdk", "TypeScript SDK"]] as const;
+const TABS = [["claude", "Claude Code"], ["json", "MCP config"], ["curl", "HTTP API"], ["sdk", "TypeScript SDK"]] as const;
 const TAB_NOTE: Record<(typeof TABS)[number][0], string> = {
-  claude: "Run this in a terminal. Claude Code then has the four tools below.",
-  json: "For MCP clients that support remote HTTP servers with custom headers.",
-  curl: "Start a run, poll it, then fetch the report. Reuse the same Idempotency-Key when you retry.",
-  sdk: "The SDK is in development; names may change before it is published.",
+  claude: "Set RABBITHOLE_API_KEY in your shell, then run this command. In Claude Code, open /mcp to check the connection.",
+  json: "For remote HTTP MCP clients. Replace YOUR_API_KEY in your private client configuration.",
+  curl: "Set RABBITHOLE_API_KEY in your shell. This read-only request lists one run from your workspace. An empty list is a successful response.",
+  sdk: "Build the TypeScript SDK from the repository. This example starts a research run using RABBITHOLE_API_KEY from your environment.",
 };
 
-function Keys({ fresh, onCreated }: { fresh: NewApiKey | null; onCreated: (k: NewApiKey) => void }) {
+const RESULT_MESSAGE: Record<ConnectionResult, string> = {
+  verified: `Key accepted. The hosted MCP server returned all ${MCP_TOOLS.length} research tools. Finish setup in your client below.`,
+  denied: "The server rejected this key. Check whether it was revoked, or create a replacement.",
+  unreachable: "Could not reach the hosted MCP server. Check your connection and try again.",
+  unexpected: "The server returned an unexpected tool list. Try again before configuring your client.",
+};
+
+function ConnectionCheck({ apiKey }: { apiKey: string }) {
+  const [message, setMessage] = useState("List the hosted MCP tools with this key. Checking is free.");
+  const [checking, setChecking] = useState(false);
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => { pending.current?.abort(); pending.current = null; }, []);
+  async function check() {
+    if (pending.current) return;
+    const controller = new AbortController();
+    pending.current = controller;
+    setChecking(true);
+    setMessage("Checking the hosted MCP server…");
+    const timeout = window.setTimeout(() => controller.abort(), 10000);
+    try {
+      const result = await checkAgentConnection(API_BASE, apiKey, controller.signal);
+      if (pending.current === controller) setMessage(RESULT_MESSAGE[result]);
+    } finally {
+      window.clearTimeout(timeout);
+      if (pending.current === controller) { pending.current = null; setChecking(false); }
+    }
+  }
+  return <div className="connection-check">
+    <button type="button" className="copy" onClick={check} disabled={checking}>Test connection</button>
+    <p className="fine" role="status">{message}</p>
+  </div>;
+}
+
+function Keys({ fresh, onCreated, onRevoked }: { fresh: NewApiKey | null; onCreated: (k: NewApiKey) => void; onRevoked: (id: string) => void }) {
   const [keys, setKeys] = useState<ApiKey[]>([]);
   const [name, setName] = useState("My agent");
   const [busy, setBusy] = useState(false), [note, setNote] = useState("");
   const [revoking, setRevoking] = useState<string | null>(null);
-  const load = async () => { try { setKeys(await api.listKeys()); } catch { /* no account yet, or the API is not reachable */ } };
-  useEffect(() => { supabase.auth.getSession().then(({ data }) => { if (data.session) load(); }); }, []);
+  const revoked = useRef(new Set<string>());
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      try {
+        const { data } = await supabase.auth.getSession();
+        if (!data.session || !active) return;
+        const rows = await api.listKeys();
+        if (active) setKeys((current) => [...current, ...rows.filter((row) => !revoked.current.has(row.id) && !current.some((key) => key.id === row.id))]);
+      } catch { /* The key form can still be used when the list is unavailable. */ }
+    }
+    void load();
+    return () => { active = false; };
+  }, []);
   const create = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true); setNote("");
@@ -41,7 +87,7 @@ function Keys({ fresh, onCreated }: { fresh: NewApiKey | null; onCreated: (k: Ne
   };
   const revoke = async (id: string) => {
     setNote("");
-    try { await api.revokeKey(id); setKeys((ks) => ks.filter((k) => k.id !== id)); setRevoking(null); setNote("Key revoked. Agents using it lose access now."); }
+    try { await api.revokeKey(id); revoked.current.add(id); onRevoked(id); setKeys((ks) => ks.filter((k) => k.id !== id)); setRevoking(null); setNote("Key revoked. Agents using it lose access now."); }
     catch (err) { setNote(err instanceof ApiFailure ? err.message : "Could not revoke the key. Try again."); }
   };
   return (
@@ -53,9 +99,10 @@ function Keys({ fresh, onCreated }: { fresh: NewApiKey | null; onCreated: (k: Ne
         <button disabled={busy}>{busy ? "Creating" : "Create key"}</button>
       </form>
       {fresh && (
-        <div className="fresh" role="status">
+        <div className="fresh">
           <p className="warn"><b>Copy this key now.</b> It is shown once. After you leave this page only its prefix is visible, and nobody can recover it.</p>
           <div className="secret"><code>{fresh.key}</code><Copy text={fresh.key} label="Copy the API key" /></div>
+          <ConnectionCheck key={fresh.id} apiKey={fresh.key} />
         </div>
       )}
       {keys.length > 0 && (
@@ -80,7 +127,7 @@ export function Connect() {
   const [fresh, setFresh] = useState<NewApiKey | null>(null);
   const [tab, setTab] = useState<(typeof TABS)[number][0]>("claude");
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const s = snippets(API_BASE, fresh?.key ?? null);
+  const s = snippets(API_BASE);
   const tools = <ul className="tools-planned" aria-label={AGENT_ACCESS === "alpha" ? "MCP tools" : "Planned MCP tools"}>{MCP_TOOLS.map((t) => <li key={t.name}><code>{t.name}</code><span>{TOOL_SAYS[t.name] ?? t.title}</span></li>)}</ul>;
 
   if (AGENT_ACCESS !== "alpha") return (
@@ -106,20 +153,26 @@ export function Connect() {
       <div className="agents-intro">
         <p className="soon alpha">Alpha</p>
         <h2>Connect your agent</h2>
-        <p>Your agent sends a question, its scope and a budget. Rabbithole runs the whole investigation and returns one structured report: the competing hypotheses, what passed review and what failed, the papers behind each judgement, what is still uncertain, and what to test next.</p>
+        <p>Give your agent research tools over MCP, or call the same lab over HTTP. Both return a private report with the ideas, papers and proposed test.</p>
+        <a className="connector-reference" href={`${API_BASE}/openapi.json`} target="_blank" rel="noreferrer">OpenAPI reference</a>
         {tools}
         <ul className="alpha-limits" aria-label="Alpha limits">{ALPHA_LIMITS.map((l) => <li key={l}>{l}</li>)}</ul>
       </div>
       <div className="agents-setup">
-        <Keys fresh={fresh} onCreated={setFresh} />
+        <Keys fresh={fresh} onCreated={setFresh} onRevoked={(id) => setFresh((key) => key?.id === id ? null : key)} />
         <div className="snips">
           <h3>2. Add Rabbithole to your agent</h3>
           <div className="snip-tabs" role="tablist" aria-label="Setup instructions">
             {TABS.map(([k, label], i) => <button key={k} ref={(el) => { tabs.current[i] = el; }} role="tab" id={`tab-${k}`} aria-controls="snip-panel" aria-selected={tab === k} tabIndex={tab === k ? 0 : -1} onClick={() => setTab(k)} onKeyDown={(e) => keyNav(e, i)}>{label}</button>)}
           </div>
           <div className="snip" role="tabpanel" id="snip-panel" aria-labelledby={`tab-${tab}`}>
-            <p className="fine">{TAB_NOTE[tab]}{!fresh && " Create a key first, or replace YOUR_API_KEY yourself."}</p>
+            <p className="fine">{TAB_NOTE[tab]}</p>
             <div className="code"><pre tabIndex={0}><code>{s[tab]}</code></pre><Copy text={s[tab]} label={`Copy the ${TABS.find((t) => t[0] === tab)![1]} snippet`} /></div>
+            {tab === "curl" && <details className="api-start">
+              <summary>Start a research run</summary>
+              <p className="fine">This request starts a run with a spending cap. Keep the same idempotency key if you retry.</p>
+              <div className="code"><pre tabIndex={0}><code>{s.startRun}</code></pre><Copy text={s.startRun} label="Copy the start request" /></div>
+            </details>}
           </div>
         </div>
       </div>

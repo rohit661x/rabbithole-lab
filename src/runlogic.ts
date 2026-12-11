@@ -329,29 +329,30 @@ export function apiBaseFrom(env: { VITE_RH_API_URL?: string; VITE_SUPABASE_URL?:
   return base.replace(/\/+$/, "");
 }
 
-export const KEY_PLACEHOLDER = "YOUR_API_KEY";
-
-/** Copyable setup snippets. The key is only ever placed into these strings, never sent anywhere. */
-export function snippets(apiBase: string, key: string | null) {
-  const k = key || KEY_PLACEHOLDER;
+/** Commands reference the user's local secret. The snippets themselves are safe to share. */
+export function snippets(apiBase: string) {
+  const auth = 'Authorization: Bearer $RABBITHOLE_API_KEY';
   return {
-    claude: `claude mcp add --transport http rabbithole ${apiBase}/mcp --header "Authorization: Bearer ${k}"`,
-    json: JSON.stringify({ mcpServers: { rabbithole: { type: "http", url: `${apiBase}/mcp`, headers: { Authorization: `Bearer ${k}` } } } }, null, 2),
-    curl: [
-      `curl -X POST "${apiBase}/v1/runs" \\`,
-      `  -H "Authorization: Bearer ${k}" \\`,
-      `  -H "Content-Type: application/json" \\`,
-      `  -H "Idempotency-Key: $(uuidgen)" \\`,
+    claude: `claude mcp add --transport http rabbithole ${apiBase}/mcp --header "${auth}"`,
+    json: JSON.stringify({ mcpServers: { rabbithole: { type: "http", url: `${apiBase}/mcp`, headers: { Authorization: "Bearer YOUR_API_KEY" } } } }, null, 2),
+    curl: `curl -fsS "${apiBase}/v1/runs?limit=1" \\\n  -H "${auth}"`,
+    startRun: [
+      '# New question: unset RH_REQUEST_ID first. Retry: keep its current value.',
+      ': "${RH_REQUEST_ID:=$(uuidgen)}"',
+      `curl -sS -X POST "${apiBase}/v1/runs" \\`,
+      `  -H "${auth}" \\`,
+      '  -H "Content-Type: application/json" \\',
+      '  -H "Idempotency-Key: $RH_REQUEST_ID" \\',
       `  -d '{"question": "Why do some songs get stuck in your head?", "budget": {"max_cost_usd": "0.50"}}'`,
-      ``,
-      `# Poll the run until it finishes, then fetch the report`,
-      `curl -H "Authorization: Bearer ${k}" "${apiBase}/v1/runs/RUN_ID"`,
-      `curl -H "Authorization: Bearer ${k}" "${apiBase}/v1/runs/RUN_ID/result"`,
+      '',
+      '# Replace RUN_ID with the ID returned above. Fetch the result when finished.',
+      `curl -H "${auth}" "${apiBase}/v1/runs/RUN_ID"`,
+      `curl -H "${auth}" "${apiBase}/v1/runs/RUN_ID/result"`,
     ].join("\n"),
     sdk: [
       `import { Rabbithole } from "@rabbithole/sdk";`,
       ``,
-      `const client = new Rabbithole({ apiKey: "${k}", baseUrl: "${apiBase}" });`,
+      `const client = new Rabbithole({ apiKey: process.env.RABBITHOLE_API_KEY, baseUrl: "${apiBase}" });`,
       `const run = await client.runs.create({`,
       `  question: "Why do some songs get stuck in your head?",`,
       `  budget: { max_cost_usd: "0.50" },`,
