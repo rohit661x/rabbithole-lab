@@ -131,6 +131,9 @@ main.runpage { display:block; height:auto; min-height:100dvh; background:var(--p
 }
 
 /* ---------- Connect your agent ---------- */
+.connector-reference { display:inline-block; margin-top:12px; color:var(--cream); text-underline-offset:3px; }
+.connection-check { margin-top:16px; } .connection-check .fine { color:#e9f2d8; }
+.api-start { margin-top:16px; } .api-start summary { cursor:pointer; color:var(--cream); }
 .agents.live { grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); align-items:start; max-width:1240px; }
 .soon.alpha { background:var(--leaf); color:#1b2a0b!important; }
 .agents-intro .tools-planned { margin-top:22px; } .agents.live .tools-planned li { border-style:solid; border-color:#5a3d2b; }

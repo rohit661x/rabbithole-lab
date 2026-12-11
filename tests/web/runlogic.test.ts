@@ -156,14 +156,14 @@ test("the API base comes from VITE_RH_API_URL or the Supabase functions URL", ()
   assert.equal(apiBaseFrom({ VITE_SUPABASE_URL: "https://x.supabase.co/" }), "https://x.supabase.co/functions/v1/research-api");
 });
 
-test("setup snippets carry the key only inside the snippet, or a placeholder", () => {
-  const s = snippets("https://api.example.com", "rh_live_abc");
-  assert.equal(s.claude, 'claude mcp add --transport http rabbithole https://api.example.com/mcp --header "Authorization: Bearer rh_live_abc"');
-  assert.deepEqual(JSON.parse(s.json), { mcpServers: { rabbithole: { type: "http", url: "https://api.example.com/mcp", headers: { Authorization: "Bearer rh_live_abc" } } } });
-  assert.match(s.curl, /POST "https:\/\/api.example.com\/v1\/runs"/);
-  assert.match(s.curl, /Idempotency-Key/);
-  assert.match(s.sdk, /apiKey: "rh_live_abc"/);
-  assert.match(snippets("https://a", null).claude, /Bearer YOUR_API_KEY/);
+test("setup snippets use local credentials and the default HTTP example is read-only", () => {
+  const s = snippets("https://api.example.com");
+  assert.match(s.claude, /https:\/\/api.example.com\/mcp --header "Authorization: Bearer \$RABBITHOLE_API_KEY"/);
+  assert.deepEqual(JSON.parse(s.json), { mcpServers: { rabbithole: { type: "http", url: "https://api.example.com/mcp", headers: { Authorization: "Bearer YOUR_API_KEY" } } } });
+  assert.match(s.curl, /v1\/runs\?limit=1/);
+  assert.doesNotMatch(s.curl, /POST|Idempotency-Key/);
+  assert.match(s.startRun, /Idempotency-Key: \$RH_REQUEST_ID/);
+  assert.match(s.sdk, /apiKey: process.env.RABBITHOLE_API_KEY/);
   assert.ok(ALPHA_LIMITS.some((l) => /\$2\.00/.test(l)));
 });
 
