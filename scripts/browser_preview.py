@@ -2,27 +2,18 @@
 
 from playwright.sync_api import expect
 
+from browser_guest import mock_guest
+
 
 def check_preview(browser, origin, make_page):
     question = "Which measurements help identify a nearby planet?"
     fixture_host = "https://placeholder.supabase.co"
     preview_path = "/functions/v1/research-api/v1/runs/preview"
-    token = "local-preview-test-token"
     context = browser.new_context(service_workers="block", reduced_motion="reduce")
     failures = []
     attempts = []
-    guest_requests = []
     page = make_page(context, origin, failures)
-
-    def signup(route):
-        if route.request.method != "POST":
-            return route.fallback()
-        guest_requests.append("signup")
-        return route.fulfill(json={
-            "access_token": token, "token_type": "bearer",
-            "refresh_token": "local-preview-test-refresh", "expires_in": 3600,
-            "user": {"id": "00000000-0000-4000-8000-000000000001", "is_anonymous": True},
-        })
+    token, guest_requests = mock_guest(context)
 
     def preview(route):
         request = route.request
@@ -44,7 +35,6 @@ def check_preview(browser, origin, make_page):
         }
         return route.fulfill(json={"mode": "preview", "request": normalized})
 
-    context.route(fixture_host + "/auth/v1/signup", signup)
     context.route(fixture_host + preview_path, preview)
     try:
         page.goto(origin)

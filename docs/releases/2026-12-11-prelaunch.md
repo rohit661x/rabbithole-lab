@@ -87,3 +87,9 @@ node --test --test-concurrency=1 tests/api/telemetry.test.ts tests/integration/e
 ```
 
 These are deterministic interleavings in the local database and API harness. They do not measure production contention. This checkpoint adds regression coverage and [consumer guidance](../run-telemetry.md) and requires no migration or Edge Function deployment.
+
+## Connector key recovery checkpoint
+
+The connector offers an explicit replacement after a rejected key or after the owner revokes the displayed key. Starting replacement focuses the key-name field. Submitting the form issues the new key. A connection interruption keeps the current key available for retry. [Recovery instructions](../api.md#replace-a-rejected-connector-key)
+
+The browser check above exercises this flow at 390 and 1440 pixels with simulated credentials. At each width it expects one guest signup, two explicit key creations and three discovery attempts. The fixture rejects the first key, interrupts discovery with the replacement, then returns the five-tool catalog on retry. The check allows only the expected service requests.
