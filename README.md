@@ -6,6 +6,8 @@
 
 Live: https://rabbithole-psi-ten.vercel.app · API base: `https://vkgwylcynvnntirqfdbr.supabase.co/functions/v1/research-api` (also at `/api` on the website)
 
+Explore a finished example before starting a run. It uses a recorded public lab with illustrative usage figures and opens without an account. [Open the earworm report](https://rabbithole-psi-ten.vercel.app/?example=earworms)
+
 ## Use it
 
 | From | How |
