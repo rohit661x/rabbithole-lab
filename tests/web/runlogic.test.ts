@@ -3,8 +3,8 @@ import { test } from "node:test";
 import { reportProblems, type RunEvent, type RunView, STOP_REASONS, validateRequest } from "../../packages/contracts/src/index.ts";
 import { fixture, FIXTURE_IDS } from "../../src/fixtures.ts";
 import {
-  addPhrase, ALPHA_LIMITS, elapsed, apiBaseFrom, CAPS, candidateGroups, cardFromPrepared, cardToRequest, checkCard, CYCLES, lastWorkingPhase,
-  mergeEvents, newCard, progress, snippets, soFar, statusLine, STOP_REASON, stopReasonText, uncertainty, willWont,
+  addPhrase, ALPHA_LIMITS, elapsed, apiBaseFrom, CAPS, candidateGroups, candidateNote, cardFromPrepared, cardToRequest, checkCard, CYCLES, lastWorkingPhase,
+  mergeEvents, newCard, priorComparison, progress, snippets, soFar, statusLine, STOP_REASON, stopReasonText, uncertainty, willWont,
 } from "../../src/runlogic.ts";
 
 const q = "Why do some songs get stuck in your head for hours?";
@@ -156,14 +156,14 @@ test("the API base comes from VITE_RH_API_URL or the Supabase functions URL", ()
   assert.equal(apiBaseFrom({ VITE_SUPABASE_URL: "https://x.supabase.co/" }), "https://x.supabase.co/functions/v1/research-api");
 });
 
-test("setup snippets carry the key only inside the snippet, or a placeholder", () => {
-  const s = snippets("https://api.example.com", "rh_live_abc");
-  assert.equal(s.claude, 'claude mcp add --transport http rabbithole https://api.example.com/mcp --header "Authorization: Bearer rh_live_abc"');
-  assert.deepEqual(JSON.parse(s.json), { mcpServers: { rabbithole: { type: "http", url: "https://api.example.com/mcp", headers: { Authorization: "Bearer rh_live_abc" } } } });
-  assert.match(s.curl, /POST "https:\/\/api.example.com\/v1\/runs"/);
-  assert.match(s.curl, /Idempotency-Key/);
-  assert.match(s.sdk, /apiKey: "rh_live_abc"/);
-  assert.match(snippets("https://a", null).claude, /Bearer YOUR_API_KEY/);
+test("setup snippets use local credentials and the default HTTP example is read-only", () => {
+  const s = snippets("https://api.example.com");
+  assert.match(s.claude, /https:\/\/api.example.com\/mcp --header "Authorization: Bearer \$RABBITHOLE_API_KEY"/);
+  assert.deepEqual(JSON.parse(s.json), { mcpServers: { rabbithole: { type: "http", url: "https://api.example.com/mcp", headers: { Authorization: "Bearer YOUR_API_KEY" } } } });
+  assert.match(s.curl, /v1\/runs\?limit=1/);
+  assert.doesNotMatch(s.curl, /POST|Idempotency-Key/);
+  assert.match(s.startRun, /Idempotency-Key: \$RH_REQUEST_ID/);
+  assert.match(s.sdk, /apiKey: process.env.RABBITHOLE_API_KEY/);
   assert.ok(ALPHA_LIMITS.some((l) => /\$2\.00/.test(l)));
 });
 
@@ -184,4 +184,49 @@ test("the fixture shows an unknown check distinctly from a fail", () => {
   const r = fixture("fixture").report!;
   const results = r.candidates.flatMap((c) => c.review.map((x) => x.result));
   assert.ok(results.includes("unknown") && results.includes("fail") && results.includes("pass"));
+});
+
+test("prior-work comparisons require inspected content and a source in the report", () => {
+  const report = fixture("fixture").report!;
+  const source = report.sources[0];
+  const candidate = { ...report.candidates[0], prior_work: {
+    closest_source_id: source.id, what_it_shows: "Recorded finding", difference: "Proposed difference",
+  } };
+  for (const access of ["abstract", "full_text"] as const) {
+    const result = priorComparison(candidate, { ...report, sources: [{ ...source, access }] });
+    assert.equal(result.finding, "Recorded finding");
+    assert.equal(result.difference, "Proposed difference");
+  }
+  const metadata = priorComparison(candidate, { ...report, sources: [{ ...source, access: "metadata" }] });
+  assert.equal(metadata.source?.id, source.id);
+  assert.equal(metadata.access, "Metadata only");
+  assert.equal(metadata.finding, undefined);
+  assert.equal(metadata.difference, undefined);
+  assert.equal(priorComparison(candidate, { ...report, sources: [] }).source, undefined);
+  assert.equal(priorComparison({ ...candidate, prior_work: null }, report).source, undefined);
+});
+
+test("an idea note carries the proposed test, its falsifier and the stored source URL", () => {
+  const report = fixture("fixture").report!;
+  const candidate = report.candidates.find((c) => c.proposed_test?.falsification && c.prior_work?.closest_source_id)!;
+  const source = report.sources.find((s) => s.id === candidate.prior_work?.closest_source_id)!;
+  const note = candidateNote(candidate, report);
+  for (const part of [candidate.hypothesis, candidate.proposed_test!.summary, candidate.proposed_test!.falsification!, source.url]) {
+    assert.ok(note.includes(part));
+  }
+  assert.ok(note.includes("Proposed test (not run)"));
+  const partial = candidateNote({ ...candidate, prior_work: null, proposed_test: null }, report);
+  assert.ok(partial.includes("does not link a closest source"));
+  assert.ok(partial.includes("does not record an experiment"));
+  const inspected = candidateNote(candidate, { ...report, sources: [{ ...source, access: "abstract" }] });
+  assert.ok(inspected.includes("Abstract inspected"));
+  assert.ok(inspected.includes(candidate.prior_work!.difference));
+  assert.ok(inspected.includes(candidate.prior_work!.what_it_shows));
+  const metadata = candidateNote(candidate, { ...report, sources: [{ ...source, access: "metadata" }] });
+  assert.ok(metadata.includes("Metadata only"));
+  assert.ok(metadata.includes("difference still needs checking"));
+  assert.ok(!metadata.includes(candidate.prior_work!.difference));
+  assert.ok(!metadata.includes(candidate.prior_work!.what_it_shows));
+  const incomplete = candidateNote({ ...candidate, proposed_test: { ...candidate.proposed_test!, falsification: null } }, report);
+  assert.ok(incomplete.includes("does not specify a result"));
 });

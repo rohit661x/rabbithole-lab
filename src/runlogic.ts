@@ -227,9 +227,52 @@ export const CANDIDATE_STATUS: Record<Candidate["status"], string> = {
   unassessed: "Not reviewed",
 };
 
+/** Compare only against a source that the report actually contains. */
+export function priorComparison(candidate: Candidate, report: Report) {
+  const prior = candidate.prior_work;
+  const source = report.sources.find((entry) => entry.id === prior?.closest_source_id);
+  const inspected = source?.access === "abstract" || source?.access === "full_text";
+  const access = source ? { abstract: "Abstract inspected", full_text: "Full text inspected", metadata: "Metadata only" }[source.access] : null;
+  return {
+    source,
+    access,
+    finding: inspected ? prior?.what_it_shows?.trim() : undefined,
+    difference: inspected ? prior?.difference?.trim() : undefined,
+  };
+}
+
 /** The candidate the report recommends, or failing that the first that passed. */
 export const focusCandidate = (r: Report) =>
   r.candidates.find((c) => c.id === r.assessment.recommended_candidate_id) ?? r.candidates.find((c) => c.status === "passed_checks") ?? null;
+
+/** A portable note for one idea, without a private run link. */
+export function candidateNote(candidate: Candidate, report: Report): string {
+  const test = candidate.proposed_test;
+  const prior = priorComparison(candidate, report);
+  const sections = [
+    `${candidate.name}\n${CANDIDATE_STATUS[candidate.status]}`,
+    `Research question\n${report.question.original}`,
+    `Hypothesis\n${candidate.hypothesis}`,
+  ];
+  if (prior.source) {
+    sections.push(`Closest prior work\n${prior.source.title}\n${prior.source.url}\n${prior.access}`);
+    if (prior.finding) sections.push(`What the lab found in this source\n${prior.finding}`);
+    if (prior.difference) sections.push(`What this idea might add\n${prior.difference}`);
+    if (prior.source.access === "metadata") sections.push("The difference still needs checking against the paper.");
+  } else {
+    sections.push("Closest prior work\nThe report does not link a closest source.");
+  }
+  if (test) {
+    sections.push(`Proposed test (not run)\n${test.summary}`);
+    if (test.setup && test.setup !== test.summary) sections.push(`Setup\n${test.setup}`);
+    if (test.baseline) sections.push(`Baseline\n${test.baseline}`);
+    if (test.measurements.length) sections.push(`Measurements\n${test.measurements.join("\n")}`);
+    sections.push(`What would count against it\n${test.falsification || "The report does not specify a result."}`);
+  } else {
+    sections.push("Proposed test\nThe report does not record an experiment for this idea.");
+  }
+  return sections.join("\n\n");
+}
 
 /** What is still unresolved about the focus candidate, plus the question's own assumptions. */
 export function uncertainty(r: Report): string[] {
@@ -286,29 +329,30 @@ export function apiBaseFrom(env: { VITE_RH_API_URL?: string; VITE_SUPABASE_URL?:
   return base.replace(/\/+$/, "");
 }
 
-export const KEY_PLACEHOLDER = "YOUR_API_KEY";
-
-/** Copyable setup snippets. The key is only ever placed into these strings, never sent anywhere. */
-export function snippets(apiBase: string, key: string | null) {
-  const k = key || KEY_PLACEHOLDER;
+/** Commands reference the user's local secret. The snippets themselves are safe to share. */
+export function snippets(apiBase: string) {
+  const auth = 'Authorization: Bearer $RABBITHOLE_API_KEY';
   return {
-    claude: `claude mcp add --transport http rabbithole ${apiBase}/mcp --header "Authorization: Bearer ${k}"`,
-    json: JSON.stringify({ mcpServers: { rabbithole: { type: "http", url: `${apiBase}/mcp`, headers: { Authorization: `Bearer ${k}` } } } }, null, 2),
-    curl: [
-      `curl -X POST "${apiBase}/v1/runs" \\`,
-      `  -H "Authorization: Bearer ${k}" \\`,
-      `  -H "Content-Type: application/json" \\`,
-      `  -H "Idempotency-Key: $(uuidgen)" \\`,
+    claude: `claude mcp add --transport http rabbithole ${apiBase}/mcp --header "${auth}"`,
+    json: JSON.stringify({ mcpServers: { rabbithole: { type: "http", url: `${apiBase}/mcp`, headers: { Authorization: "Bearer YOUR_API_KEY" } } } }, null, 2),
+    curl: `curl -fsS "${apiBase}/v1/runs?limit=1" \\\n  -H "${auth}"`,
+    startRun: [
+      '# New question: unset RH_REQUEST_ID first. Retry: keep its current value.',
+      ': "${RH_REQUEST_ID:=$(uuidgen)}"',
+      `curl -sS -X POST "${apiBase}/v1/runs" \\`,
+      `  -H "${auth}" \\`,
+      '  -H "Content-Type: application/json" \\',
+      '  -H "Idempotency-Key: $RH_REQUEST_ID" \\',
       `  -d '{"question": "Why do some songs get stuck in your head?", "budget": {"max_cost_usd": "0.50"}}'`,
-      ``,
-      `# Poll the run until it finishes, then fetch the report`,
-      `curl -H "Authorization: Bearer ${k}" "${apiBase}/v1/runs/RUN_ID"`,
-      `curl -H "Authorization: Bearer ${k}" "${apiBase}/v1/runs/RUN_ID/result"`,
+      '',
+      '# Replace RUN_ID with the ID returned above. Fetch the result when finished.',
+      `curl -H "${auth}" "${apiBase}/v1/runs/RUN_ID"`,
+      `curl -H "${auth}" "${apiBase}/v1/runs/RUN_ID/result"`,
     ].join("\n"),
     sdk: [
       `import { Rabbithole } from "@rabbithole/sdk";`,
       ``,
-      `const client = new Rabbithole({ apiKey: "${k}", baseUrl: "${apiBase}" });`,
+      `const client = new Rabbithole({ apiKey: process.env.RABBITHOLE_API_KEY, baseUrl: "${apiBase}" });`,
       `const run = await client.runs.create({`,
       `  question: "Why do some songs get stuck in your head?",`,
       `  budget: { max_cost_usd: "0.50" },`,

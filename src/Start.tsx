@@ -4,11 +4,12 @@ import { narrow, prepare, type Turn } from "./data";
 import type { Prepared } from "./runlogic";
 
 const ROUNDS = 2;
+const GUIDE_TIMEOUT_MS = 30_000;
 
 export type Draft = { crumbs: string[]; writing: boolean };
 
 // The homepage hands over a topic. Up to two narrowing questions, both optional, then the
-// answers are compiled into a request the visitor can edit before anything is spent.
+// answers are compiled into a request the visitor can edit before launching the lab.
 export function Start({ topic, onDraft, onPrepared, onDirect, onBack }: {
   topic: string; onDraft: (d: Draft) => void; onPrepared: (p: Prepared) => void; onDirect: (seed: string) => void; onBack: (text?: string, note?: string) => void;
 }) {
@@ -18,35 +19,61 @@ export function Start({ topic, onDraft, onPrepared, onDirect, onBack }: {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState<"" | "thinking" | "writing">("thinking");
   const [note, setNote] = useState("");
-  const run = useRef(0); // ignore answers that arrive after starting over
+  const run = useRef(0);
+  const deadline = useRef<number | undefined>(undefined);
   const input = useRef<HTMLInputElement>(null);
   const drafting = useRef(false); // whether the last attempt was the final "prepare" call
 
+  const leaveStep = () => {
+    run.current++;
+    window.clearTimeout(deadline.current);
+  };
+
   const step = async (a: string, ts: Turn[], done = ts.length >= ROUNDS) => {
+    leaveStep();
     drafting.current = done;
-    const me = ++run.current, crumbs = [a, ...ts.map((t) => t.a)];
+    const me = run.current, crumbs = [a, ...ts.map((t) => t.a)];
     setArea(a); setTurns(ts); setText(""); setNote(""); setAsk(null);
     setBusy(done ? "writing" : "thinking"); onDraft({ crumbs, writing: done });
-    try {
-      if (done) { const p = await prepare(a, ts); if (me === run.current) onPrepared(p); }
-      else { const next = await narrow(a, ts); if (me === run.current) { setAsk(next); setBusy(""); } }
-    } catch (e) {
+
+    const failed = (message: string) => {
       if (me !== run.current) return;
-      if (!ts.length && !done) return onBack(a, (e as Error).message);
-      setBusy(""); setNote((e as Error).message);
+      leaveStep();
+      setBusy(""); setNote(message);
       onDraft({ crumbs, writing: false });
+    };
+    deadline.current = window.setTimeout(() => failed("The guide took too long to reply."), GUIDE_TIMEOUT_MS);
+    try {
+      if (done) {
+        const prepared = await prepare(a, ts);
+        if (me === run.current) onPrepared(prepared);
+      } else {
+        const next = await narrow(a, ts);
+        if (me === run.current) { setAsk(next); setBusy(""); }
+      }
+    } catch (e) {
+      failed(e instanceof Error ? e.message : "The guide could not reply.");
+    } finally {
+      if (me === run.current) window.clearTimeout(deadline.current);
     }
   };
-  const asked = useRef(false);
-  useEffect(() => { if (!asked.current) { asked.current = true; step(topic, []); } }, []);
-  const restart = () => { run.current++; onBack(); };
+  useEffect(() => {
+    // Defer the first network request past Strict Mode's setup/cleanup check.
+    const first = window.setTimeout(() => { void step(topic, []); }, 0);
+    return () => { window.clearTimeout(first); leaveStep(); };
+  }, [topic]);
+  const restart = () => { leaveStep(); onBack(); };
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     const t = text.trim();
     if (t.length < 3) { setNote("Pick one, or type your own answer."); input.current?.focus(); return; }
     if (ask) step(area, [...turns, { q: ask.question, a: t }]);
   };
-  const seed = [area, ...turns.map((t) => t.a)].join(": ");
+  const withInput = ask && text.trim() ? [...turns, { q: ask.question, a: text.trim() }] : turns;
+  const writeManually = () => {
+    leaveStep();
+    onDirect([area, ...withInput.map((t) => t.a)].join(": "));
+  };
 
   return (
     <div className="ask narrowing">
@@ -54,7 +81,8 @@ export function Start({ topic, onDraft, onPrepared, onDirect, onBack }: {
       {busy && <span className="digging running"><span className="burrow"><Rabbit /></span></span>}
       <div aria-live="polite">
         {busy === "thinking" && <h1 className="wait">Finding the interesting edges</h1>}
-        {busy === "writing" && <><h1 className="wait">Drafting your request</h1><p className="lede">Turning your answers into a question, a scope and limits you can edit. Nothing is spent yet.</p></>}
+        {busy === "writing" && <><h1 className="wait">Drafting your request</h1><p className="lede">You can edit the question, scope and spending cap before launching the lab.</p></>}
+        {!ask && !busy && <h1>Continue with your topic</h1>}
         {ask && <><p className="optional">Optional question {turns.length + 1} of {ROUNDS}</p><h1>{ask.question}</h1></>}
       </div>
       {ask && <>
@@ -62,10 +90,13 @@ export function Start({ topic, onDraft, onPrepared, onDirect, onBack }: {
         <form onSubmit={submit} className="small">
           <input ref={input} value={text} onChange={(e) => setText(e.target.value)} maxLength={120} aria-label="Your own answer" placeholder="Or say it your way" /><button>Go</button>
         </form>
-        <button className="quiet skip" onClick={() => step(area, turns, true)}>Skip the questions and draft the request</button>
+        <button className="quiet skip" onClick={() => step(area, withInput, true)}>Skip the questions and draft the request</button>
       </>}
-      {!ask && !busy && <div className="retry"><button className="new" onClick={() => step(area, turns, drafting.current)}>Try again</button><button className="quiet" onClick={() => onDirect(seed)}>Write the request myself</button></div>}
       <p className="note" role="status">{note}</p>
+      <div className="retry">
+        {!ask && !busy && <button className="new" onClick={() => step(area, turns, drafting.current)}>Try again</button>}
+        <button className="quiet" onClick={writeManually}>Write the request myself</button>
+      </div>
       <button className="quiet" onClick={restart}>Start over</button>
     </div>
   );

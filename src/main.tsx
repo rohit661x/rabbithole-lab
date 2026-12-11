@@ -16,7 +16,7 @@ const STATUS = { draft: "Spec ready", survived: "Idea passed lab review", exhaus
 const ms = (s: string) => new Date(s).getTime();
 
 // Play a finished dig back at speed, from its real timestamps.
-function useReplay(run: Run | null, nodes: Node[], on: boolean, take: number) {
+function useReplay(run: Run | null, nodes: Node[], on: boolean) {
   const [t, setT] = useState(0);
   useEffect(() => {
     if (!on || !run || !nodes.length) return;
@@ -24,7 +24,7 @@ function useReplay(run: Run | null, nodes: Node[], on: boolean, take: number) {
     const began = performance.now(), PLAY = 9000;
     const id = setInterval(() => setT(Math.min(1, (performance.now() - began) / PLAY)), 120); // play once, then rest on the result
     return () => clearInterval(id);
-  }, [on, run?.id, nodes.length, take]);
+  }, [on, run?.id, nodes.length]);
   const order = useMemo(() => [...new Set(nodes.flatMap((n) => [ms(n.created_at), n.finished_at ? ms(n.finished_at) : 0]))].filter(Boolean).sort((a, b) => a - b), [nodes]);
   const now = order[Math.min(order.length - 1, Math.floor(t * order.length))] ?? 0;
   const seen = useMemo(() => !on ? nodes : nodes.filter((n) => ms(n.created_at) <= now).map((n) =>
@@ -66,7 +66,6 @@ function App() {
   const [mine, setMine] = useState<Run[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [typed, setTyped] = useState({ text: "", note: "" }); // handed back to the homepage if the first question fails
-  const [take, setTake] = useState(0); // times the homepage replay was restarted
   const [opening, setOpening] = useState(false);
   const [line, setLine] = useState<string | null>(null); // waiting for a free spot
   const [note, setNote] = useState("");
@@ -137,7 +136,7 @@ function App() {
     try { await navigator.clipboard.writeText(`${location.origin}/?dig=${run!.id}`); setNote("Link copied."); } catch { setNote(`${location.origin}/?dig=${run!.id}`); }
   };
 
-  const { seen, finished } = useReplay(run, nodes, !id, take);
+  const { seen, finished } = useReplay(run, nodes, !id);
   const agents = seen.filter((n) => n.role !== "tool").length;
   const version = Math.max(1, ...seen.filter((n) => n.role === "learner" && n.status === "done").map((n) => n.round + 1));
   const papers = countPapers(seen);
@@ -185,7 +184,7 @@ function App() {
     </main>
   );
   if (!id && !draft) return (
-    <Home key={fresh} seen={seen} finished={finished} here={here} typed={typed} onStart={begin} onDirect={() => direct()} onExplore={() => go(featured.run.id)} onReplay={() => setTake((t) => t + 1)}
+    <Home key={fresh} seen={seen} finished={finished} here={here} typed={typed} onStart={begin} onDirect={direct} onExplore={() => go(featured.run.id)}
       labs={<><YourRuns onOpen={goRun} />{list("Your public demo labs (legacy)", mine, LEGACY_MINE)}{list("Public demo labs from the room", room, undefined, true)}</>} />
   );
   return (

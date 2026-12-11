@@ -55,6 +55,10 @@ main.runpage { display:block; height:auto; min-height:100dvh; background:var(--p
 .strip .skipped { color:#a08a75; } .strip .skipped b { font-weight:400; text-decoration:line-through; text-decoration-color:#a08a7588; }
 .strip .halted { background:#ff9c82; color:#3b1206; } .strip .halted b::before { content:"■ "; }
 .rp-head .meta { display:flex; flex-wrap:wrap; gap:4px 18px; margin-top:16px; font-size:14px; color:#e6d2ba; font-variant-numeric:tabular-nums; }
+.idea-actions { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin-top:16px; }
+.idea-actions .ghost { color:var(--ink); border-color:var(--line); min-height:44px; }
+.idea-actions .ghost:hover { background:#ece5cf; border-color:var(--ink); }
+.idea-actions [role="status"] { font-size:14px; color:var(--soft); }
 .rp-head .actions { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:20px; } .copied { font-size:14px; color:#ffd166; }
 .cancel-note { font-size:15px; color:#ffd166; font-weight:600; }
 .confirm { flex-basis:100%; background:#2a1810; border:2px solid #ff9c82; border-radius:16px; padding:14px 16px; font-size:15px; line-height:1.45; } .confirm>div { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
@@ -93,7 +97,25 @@ main.runpage { display:block; height:auto; min-height:100dvh; background:var(--p
 .review b { font-weight:600; } .review p { font-size:15px; line-height:1.45; color:var(--soft); margin-top:2px; }
 .cite { display:inline-block; font:600 12px/1 ui-monospace,SFMono-Regular,Menlo,monospace; padding:3px 5px; border-radius:5px; background:#f3e2d4; color:var(--carrot-ink); text-decoration:none; margin-right:3px; } .cite:hover { background:var(--carrot); color:#210e03; }
 .none { color:var(--soft); font-style:italic; }
-.prior,.counter { margin-top:16px; font-size:15px; line-height:1.5; max-width:76ch; } .prior h4,.counter h4 { font-size:15px; margin-bottom:3px; } .prior p+p { margin-top:4px; } .counter li { list-style:disc; margin-left:20px; color:#4c3d30; }
+.prior-comparison {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:16px 32px;
+  margin-top:20px;
+  padding-top:16px;
+  border-top:1px solid var(--line);
+  font-size:15px;
+  line-height:1.5;
+  overflow-wrap:anywhere;
+}
+.prior-comparison dt { margin-bottom:4px; font-weight:700; }
+.prior-comparison dd { margin:0; }
+.prior-comparison small { display:block; margin:4px 0; color:var(--soft); }
+.prior-missing { margin-top:16px; font-size:15px; color:var(--soft); }
+@media (max-width:640px) {
+  .prior-comparison { grid-template-columns:minmax(0,1fr); }
+}
+.counter { margin-top:16px; font-size:15px; line-height:1.5; max-width:76ch; } .counter h4 { font-size:15px; margin-bottom:3px; } .counter li { list-style:disc; margin-left:20px; color:#4c3d30; }
 .cand details { margin-top:14px; } .cand summary,.rp-body details>summary { cursor:pointer; font-weight:600; color:var(--carrot-ink); text-underline-offset:4px; } .cand summary:hover { text-decoration:underline; }
 .links ul { margin-top:8px; display:grid; gap:7px; font-size:15px; line-height:1.4; } .links em { font-size:12px; font-weight:600; text-transform:uppercase; letter-spacing:.04em; margin-right:4px; }
 .fell { display:flex; gap:10px; align-items:flex-start; margin-top:12px; font-size:15px; line-height:1.45; color:#4c3d30; max-width:80ch; }
@@ -131,6 +153,9 @@ main.runpage { display:block; height:auto; min-height:100dvh; background:var(--p
 }
 
 /* ---------- Connect your agent ---------- */
+.connector-reference { display:inline-block; margin-top:12px; color:var(--cream); text-underline-offset:3px; }
+.connection-check { margin-top:16px; } .connection-check .fine { color:#e9f2d8; }
+.api-start { margin-top:16px; } .api-start summary { cursor:pointer; color:var(--cream); }
 .agents.live { grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); align-items:start; max-width:1240px; }
 .soon.alpha { background:var(--leaf); color:#1b2a0b!important; }
 .agents-intro .tools-planned { margin-top:22px; } .agents.live .tools-planned li { border-style:solid; border-color:#5a3d2b; }
