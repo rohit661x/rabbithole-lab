@@ -993,7 +993,7 @@
                   "string",
                   "number"
                 ],
-                "description": "USD, 0.05 to 2.00, default 0.50"
+                "description": "USD in whole cents, 0.05 to 2.00, default 0.50"
               },
               "max_duration_seconds": {
                 "type": "integer",
