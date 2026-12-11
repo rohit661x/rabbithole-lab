@@ -218,6 +218,15 @@ test("an idea note carries the proposed test, its falsifier and the stored sourc
   const partial = candidateNote({ ...candidate, prior_work: null, proposed_test: null }, report);
   assert.ok(partial.includes("does not link a closest source"));
   assert.ok(partial.includes("does not record an experiment"));
+  const inspected = candidateNote(candidate, { ...report, sources: [{ ...source, access: "abstract" }] });
+  assert.ok(inspected.includes("Abstract inspected"));
+  assert.ok(inspected.includes(candidate.prior_work!.difference));
+  assert.ok(inspected.includes(candidate.prior_work!.what_it_shows));
+  const metadata = candidateNote(candidate, { ...report, sources: [{ ...source, access: "metadata" }] });
+  assert.ok(metadata.includes("Metadata only"));
+  assert.ok(metadata.includes("difference still needs checking"));
+  assert.ok(!metadata.includes(candidate.prior_work!.difference));
+  assert.ok(!metadata.includes(candidate.prior_work!.what_it_shows));
   const incomplete = candidateNote({ ...candidate, proposed_test: { ...candidate.proposed_test!, falsification: null } }, report);
   assert.ok(incomplete.includes("does not specify a result"));
 });
