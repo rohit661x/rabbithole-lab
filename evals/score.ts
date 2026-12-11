@@ -104,7 +104,7 @@ const openalexId = (v: string | null | undefined): string | null => {
   return m ? m[1].toUpperCase() : null;
 };
 
-const sourceDoi = (s: Source): string | null => normDoi(s.doi) ?? normDoi(/doi\.org\//i.test(s.url ?? "") ? s.url : null);
+const sourceDoi = (s: Pick<Source, "doi" | "url">): string | null => normDoi(s.doi) ?? normDoi(/doi\.org\//i.test(s.url ?? "") ? s.url : null);
 
 export function matchesKnown(s: Source, k: KnownWork): boolean {
   const d = sourceDoi(s), kd = normDoi(k.doi);
@@ -115,7 +115,7 @@ export function matchesKnown(s: Source, k: KnownWork): boolean {
   return t.length > 0 && t === normTitle(k.title);
 }
 
-const hasLocator = (s: Source): boolean => Boolean(sourceDoi(s)) || /^https?:\/\/\S+$/i.test((s.url ?? "").trim());
+export const hasLocator = (s: Pick<Source, "doi" | "url">): boolean => Boolean(sourceDoi(s)) || /^https?:\/\/\S+$/i.test((s.url ?? "").trim());
 
 const STOP = new Set(("the and for with that this from into than then they their there these those which while when what where whether will would could " +
   "should may might can not are was were been being has have had its our your via per using use used more most less such also both each other over under between " +
