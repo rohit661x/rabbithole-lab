@@ -83,12 +83,11 @@ Before the run finishes, `/result` answers `409 not_ready` with `details: { stat
 import { Rabbithole } from "@rabbithole/sdk";
 
 const rh = new Rabbithole({ apiKey: process.env.RABBITHOLE_API_KEY });
-const run = await rh.runs.create({ question: "Which retrieval strategies reduce unsupported claims in research assistants?" });
-const { report } = await rh.runs.waitForResult(run.run_id, { timeoutMs: 20 * 60_000, onUpdate: (v) => console.log(v.status, v.phase) });
-console.log(await rh.runs.markdown(run.run_id));
+const preview = await rh.runs.preview({ question: "Which retrieval strategies reduce unsupported claims in research assistants?" });
+console.log(preview.request.question, preview.request.budget);
 ```
 
-A runnable version is in [`examples/quickstart.ts`](../examples/quickstart.ts) (`node examples/quickstart.ts "your question"`).
+Run `node examples/quickstart.ts "your question"` to preview. Adding `--launch` explicitly starts a capped research run and waits for its report. Reuse the printed idempotency key when retrying that launch across process restarts. [Runnable example](../examples/quickstart.ts)
 
 SDK surface:
 

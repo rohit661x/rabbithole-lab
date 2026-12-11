@@ -6,6 +6,8 @@
 
 Live: https://rabbithole-psi-ten.vercel.app · API base: `https://vkgwylcynvnntirqfdbr.supabase.co/functions/v1/research-api` (also at `/api` on the website)
 
+Explore a finished example before starting a run. It uses a recorded public lab with illustrative usage figures and opens without an account. [Open the earworm report](https://rabbithole-psi-ten.vercel.app/?example=earworms)
+
 ## Use it
 
 | From | How |
@@ -52,10 +54,13 @@ To exercise the prototype before launching research, run the offline evidence au
 
 ```sh
 npm run --silent eval:offline
+npm run --silent eval:historical-control
 node scripts/prelaunch-smoke.mjs
 ```
 
 The frontend journeys, verification steps and version-control restore points are in the [prototype release plan](docs/superpowers/plans/2026-12-11-prototype-release.md).
+
+See the [production verification record](docs/releases/2026-12-11-prelaunch.md) for the observed results, or [test the packaged SDK and local MCP server](docs/packaged-clients.md) in a fresh consumer.
 
 ```sh
 npm ci
@@ -69,4 +74,4 @@ No keys are needed for the tests. A live run costs money: keep `max_cost_usd` sm
 
 ## Origin
 
-Built solo at Supabase Builder Day Toronto, 10 December 2026, then rebuilt the same night as a callable research lab. Published in two repos with the same history: [rabbithole](https://github.com/rohit661x/rabbithole), the original, and [rabbithole-lab](https://github.com/rohit661x/rabbithole-lab), the copy used for submission.
+Built solo at Supabase Builder Day Toronto, 10 December 2026, then rebuilt the same night as a callable research lab. Frontend, service and release changes for the Vercel application live in [rabbithole-lab](https://github.com/rohit661x/rabbithole-lab). The [original event repository](https://github.com/rohit661x/rabbithole) preserves the earlier project history.

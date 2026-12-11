@@ -1,0 +1,16 @@
+{
+  "papers": [
+    {
+      "id": "target-C",
+      "title": "Synthetic comparison of rainfall gauges",
+      "version": {
+        "date": "2026-09-30",
+        "url": "https://calibration.invalid/target-C/v1",
+        "excerpts": [
+          "We compared collected rainfall volumes across two gauge heights."
+        ]
+      },
+      "other_releases": []
+    }
+  ]
+}

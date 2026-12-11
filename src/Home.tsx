@@ -1,4 +1,5 @@
 import { type ReactNode, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { EARWORM_EXAMPLE_URL } from "./example-route";
 import { Connect } from "./Connect";
 import { checkName, countPapers, featured, type Node } from "./data";
 import { Rabbit } from "./Hole";
@@ -148,7 +149,7 @@ export function Home({ seen, finished, here, typed, labs, onStart, onDirect, onE
         </section>
         <section className="get" aria-labelledby="get-title">
           <h2 id="get-title">What you get back</h2>
-          <p className="from">Each run gives you a private report. These excerpts come from a public example. <a href="#lab-finding">Read the lab’s finding</a></p>
+          <p className="from">Each run gives you a private report. These excerpts come from a public example. <a href={EARWORM_EXAMPLE_URL}>Explore the earworm sample report</a></p>
           <ol>
             <li><b>Competing hypotheses</b><span>{finding.tried} candidates across {last} cycles, each with its rationale and the closest prior work found. {finding.rivals!.length} failed review and stay in the report.</span><q>{finding.claim}</q></li>
             <li><b>Critiques with sources</b><span>Every candidate is checked against criteria fixed before review: pass, fail or unknown, with the paper abstracts behind each judgement.</span>{fell && <q>{fell.note}</q>}</li>

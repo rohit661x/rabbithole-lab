@@ -1,0 +1,18 @@
+{
+  "papers": [
+    {
+      "id": "target-B",
+      "title": "Synthetic rotating tile comparison",
+      "version": {
+        "date": "2026-04-01",
+        "url": "https://calibration.invalid/target-B/v1",
+        "excerpts": [
+          "The continuous stripe keeps the category cue visible through rotation.",
+          "We compared a continuous stripe with a single mark on rotated tiles.",
+          "Sorting error rates were equal across the two markings."
+        ]
+      },
+      "other_releases": []
+    }
+  ]
+}

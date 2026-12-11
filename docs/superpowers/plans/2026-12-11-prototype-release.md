@@ -27,6 +27,7 @@ Use the existing React components, accessible form controls, typography and colo
 1. Use the lockfile with `npm ci`. Run `npm test`, `npm run build`, `npm run build:sdk`, `npm run build:mcp` and `npm run check:deno`.
 2. Verify the homepage on a small phone, tablet and desktop. Open the agent connector, follow the public example, and switch from a typed question to manual setup. For guided flows, intercept the research provider and exercise success, delay and failure.
 3. With `npm run dev`, open `/?run=fixture` and `/?run=fixture-cancelled`. Check a linked paper, evidence depth, missing fields, copy, and downloaded text. These fixtures are development-only.
+   The named public sample at `/?example=earworms` exercises the report design on Vercel without initializing a guest account or reading private runs. Check its direct URL, the homepage link, return navigation and downloads.
 4. Exercise authenticated preview and discovery in an isolated test workspace. Use a temporary key, revoke it after testing, and exclude credentials and private content from output. Check unauthorized and invalid requests too.
 5. Check the live homepage and its assets through the production alias. Compare the live OpenAPI paths with the repository, check the release commit’s Vercel status, and record the commit, exact test results and limitations.
 

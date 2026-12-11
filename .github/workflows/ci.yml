@@ -39,6 +39,8 @@ jobs:
       - run: npm run build:mcp
       - name: Audit recorded reports offline
         run: npm run --silent eval:offline
+      - name: Calibrate the historical evaluation with synthetic controls
+        run: npm run --silent eval:historical-control
       - name: Check the Edge Functions
         run: deno check --no-lock supabase/functions/*/index.ts
         env:

@@ -1,0 +1,16 @@
+{
+  "papers": [
+    {
+      "id": "seed-A",
+      "title": "Synthetic note on classifying plain tiles",
+      "version": {
+        "date": "2026-03-31",
+        "url": "https://calibration.invalid/seed-A/v1",
+        "excerpts": [
+          "People sort square tiles into two bins by an edge marking."
+        ]
+      },
+      "other_releases": []
+    }
+  ]
+}
