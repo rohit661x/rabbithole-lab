@@ -37,7 +37,10 @@ const EXAMPLES = {
   sdk: [
     `import { Rabbithole } from "@rabbithole/sdk";`,
     ``,
-    `const rh = new Rabbithole({ apiKey: process.env.RABBITHOLE_API_KEY${API_BASE === DEFAULT_BASE_URL ? "" : `, baseUrl: "${API_BASE}"`} });`,
+    // The SDK already points at the live API. Any other deployment needs its address spelled out.
+    ...(API_BASE === DEFAULT_BASE_URL
+      ? [`const rh = new Rabbithole({ apiKey: process.env.RABBITHOLE_API_KEY });`]
+      : [`const rh = new Rabbithole({`, `  apiKey: process.env.RABBITHOLE_API_KEY,`, `  baseUrl: "${API_BASE}",`, `});`]),
     `const draft = {`,
     `  question: "${DRAFT.question}",`,
     `  budget: { max_cost_usd: "${DRAFT.budget.max_cost_usd}" },`,
