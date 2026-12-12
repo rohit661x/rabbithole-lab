@@ -33,8 +33,8 @@
 .cross .access-q summary::after { content:""; position:absolute; inset:auto var(--access-pad) 0; height:1px; background:var(--hair); transform:scaleX(0); transform-origin:left; transition:transform 300ms var(--ease); }
 .cross .access-q[open] summary::after { transform:none; }
 /* The plus loses its upright stroke and becomes a minus. */
-.cross .access-q summary i { position:relative; flex:none; width:12px; height:12px; }
-.cross .access-q summary i::before,.cross .access-q summary i::after { content:""; position:absolute; inset:5.25px 0 auto; height:1.5px; border-radius:1px; background:var(--soft); transition:transform 200ms var(--ease); }
+.cross .access-q summary i { position:relative; flex:none; width:11px; height:11px; }
+.cross .access-q summary i::before,.cross .access-q summary i::after { content:""; position:absolute; inset:5px 0 auto; height:1px; background:var(--ink); transition:transform 200ms var(--ease); }
 .cross .access-q summary i::after { transform:rotate(90deg); } .cross .access-q[open] summary i::after { transform:none; }
 .cross .access-a { padding:18px var(--access-pad) 30px; } .cross .access-a p { max-width:36em; font-size:16px; line-height:24px; color:var(--soft); text-wrap:pretty; }
 /* Height eases where the browser can animate to an automatic size. Elsewhere the row simply opens. */

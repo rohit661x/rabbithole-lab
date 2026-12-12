@@ -97,11 +97,16 @@
   .cross .closing-runs-head { padding-bottom:22px; } .cross .closing-runs-title { font-size:24px; line-height:28px; }
   .cross .closing-runs .field li button { flex-direction:column; align-items:flex-start; } .cross .closing-runs .field em { max-width:none; }
   .cross .footer-top,.cross .footer-legal { grid-template-columns:minmax(0,1fr); }
-  .cross .footer-rest { flex-direction:row; align-items:center; border-left:0; border-top:1px solid var(--rule); padding-block:24px; } .cross .footer-den { flex:none; }
+  .cross .footer-rest { flex-direction:row; justify-content:flex-start; align-items:center; border-left:0; border-top:1px solid var(--rule); padding-block:24px; } .cross .footer-den { flex:none; }
   .cross .footer-up { border-left:0; border-top:1px solid var(--rule); }
   /* Each group keeps its head; its links sit two to a row. */
   .cross .footer-links { grid-template-columns:minmax(0,1fr); } .cross .footer-col+.footer-col { border-left:0; border-top:1px solid var(--rule); }
   .cross .footer-col ul { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); } .cross .footer-col li:nth-child(even) { border-left:1px solid var(--rule); }
   .cross .footer-col .footer-col-title { min-height:48px; }
+}
+/* Phones: the shared question box has 31px and 32px controls. Here they reach 40px. */
+@media (max-width:600px) {
+  .cross .closing .closing-centre .tries button { min-height:40px; padding-inline:12px; }
+  .cross .closing .closing-centre .modes>* { display:flex; align-items:center; justify-content:center; min-height:40px; }
 }
 @media (prefers-reduced-motion:reduce) { .cross .footer-col li a i,.cross .footer-up i,.cross .closing-agent a i { transition:none; } }
