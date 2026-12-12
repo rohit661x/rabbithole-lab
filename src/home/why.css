@@ -8,7 +8,7 @@
 .cross .why-tabs { position:relative; display:grid; grid-auto-rows:1fr; }
 .cross .why-tab { position:relative; z-index:1; display:grid; align-content:start; gap:5px; min-width:0; padding:19px 28px 21px var(--gutter); border-top:1px solid var(--hair); transition:background var(--t-fast); }
 .cross .why-tab:hover:not([aria-selected=true]) { background:color-mix(in srgb,var(--ink) 3%,transparent); }
-.cross .why-tab:focus-visible { outline-offset:-3px; }
+.cross .why-tab:focus-visible { outline-offset:-3px; outline-color:var(--carrot-ink); }
 .cross .why-tab-field { font:400 12px/16px var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--label); transition:color var(--t-fast); }
 .cross .why-tab[aria-selected=true] .why-tab-field { color:var(--carrot-ink); }
 .cross .why-tab-title { font:600 20px/1.2 var(--display); letter-spacing:-.015em; color:var(--ink); text-wrap:balance; }
@@ -29,9 +29,10 @@
 .cross .why-meta { display:flex; flex-wrap:wrap; margin-top:7px; } .cross .why-meta span:not(:last-child)::after { content:"·"; margin-inline:8px; opacity:.6; }
 .cross .why-head-end { display:flex; align-items:center; gap:14px; min-height:36px; }
 .cross .why-status { display:inline-flex; align-items:center; justify-content:flex-end; gap:8px; min-width:14ch; font:500 12px/1 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--carrot-ink); white-space:nowrap; }
-.cross .why-status>i { width:7px; height:7px; border-radius:50%; background:var(--carrot); animation:why-live 1s ease-in-out infinite alternate; }
-.cross .why-status[data-state=done] { color:var(--leaf-ink); } .cross .why-status[data-state=done]>i { background:var(--leaf-ink); animation:none; }
-.cross .why-dots { margin-left:-7px; } .cross .why-dots b { font-weight:500; animation:why-dot-1 .8s steps(1) infinite; } .cross .why-dots b:nth-child(2) { animation-name:why-dot-2; } .cross .why-dots b:nth-child(3) { animation-name:why-dot-3; }
+/* The live dot, the ellipsis and the digging only move while the replay is really advancing. */
+.cross .why-status>i { width:7px; height:7px; border-radius:50%; background:var(--carrot); } .cross .why-panel[data-playing=true] .why-status>i { animation:why-live 1s ease-in-out infinite alternate; }
+.cross .why-status[data-state=done] { color:var(--leaf-ink); } .cross .why-status[data-state=done]>i { background:var(--leaf-ink); }
+.cross .why-dots { margin-left:-7px; } .cross .why-dots b { font-weight:500; } .cross .why-panel[data-playing=true] .why-dots b { animation:why-dot-1 .8s steps(1) infinite; } .cross .why-panel[data-playing=true] .why-dots b:nth-child(2) { animation-name:why-dot-2; } .cross .why-panel[data-playing=true] .why-dots b:nth-child(3) { animation-name:why-dot-3; }
 .cross .why-replay { display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:5px 11px 5px 8px; border-radius:8px; box-shadow:inset 0 0 0 1px var(--hair-strong); font-size:13.5px; font-weight:500; color:var(--ink); transition:background var(--t-fast),transform 60ms; }
 .cross .why-replay:hover { background:color-mix(in srgb,var(--ink) 5%,transparent); } .cross .why-replay:active { transform:scale(.97); }
 .cross .why-replay .icon { width:15px; height:15px; animation:why-turn 500ms var(--ease); }
@@ -43,7 +44,7 @@
 .cross .why-den .eye { fill:var(--card); } .cross .why-den .lid { stroke:var(--card); } .cross .why-den .dirt { fill:var(--s1); }
 .cross .why-head .why-den,.cross .why-idea:not([data-stage=undug]) .why-den { border-style:solid; background:var(--paper); }
 .cross .why-head .why-den[data-live=true],.cross .why-idea[data-stage=reviewing] .why-den { border-color:var(--carrot); }
-.cross .why-head .why-den[data-live=true] .rabbit,.cross .why-idea[data-stage=reviewing] .why-den .rabbit { animation:why-dig .45s ease-in-out infinite alternate; }
+.cross .why-panel[data-playing=true] .why-head .why-den .rabbit,.cross .why-panel[data-playing=true] .why-idea[data-stage=reviewing] .why-den .rabbit { animation:why-dig .45s ease-in-out infinite alternate; }
 .cross .why-idea[data-end=struck] .why-den { border-color:var(--struck); } .cross .why-idea[data-end=struck] .why-den .rabbit { opacity:.6; }
 .cross .why-idea[data-end=survived] .why-den { border-color:var(--leaf-ink); background:var(--leaf-soft); } .cross .why-idea[data-end=survived] .why-den .rabbit { animation:why-leap var(--t-leap) var(--ease) both; margin-top:-3px; }
 .cross .why-idea[data-end=survived] .why-den .eye { fill:var(--leaf-soft); }
@@ -116,7 +117,7 @@
 .cross .why-count>div { min-width:0; padding:16px 16px 18px 24px; } .cross .why-count>div+div { border-left:1px solid var(--hair); }
 .cross .why-count dt { display:flex; align-items:center; gap:7px; white-space:nowrap; } .cross .why-count dt .icon { width:16px; height:16px; color:var(--soft); }
 .cross .why-count dd { margin-top:11px; min-height:24px; font:400 24px/1 var(--mono); letter-spacing:-.03em; font-variant-numeric:tabular-nums; color:var(--ink); white-space:nowrap; }
-.cross .why-count [data-id=struck] dd { color:var(--struck); } .cross .why-count [data-id=survived] dd { color:var(--leaf-ink); }
+.cross .why-count [data-id=struck] dd { color:var(--struck-ink); } .cross .why-count [data-id=survived] dd { color:var(--leaf-ink); }
 .cross .why-tick { display:inline-block; animation:why-rise 240ms var(--ease); } .cross .why-wait { color:var(--hair-strong); } .cross .why-scramble { color:var(--label); }
 
 @keyframes why-live { to { opacity:.35; } }
@@ -153,7 +154,7 @@
 }
 @media (max-width:640px) {
   .cross .why-head { grid-template-columns:36px minmax(0,1fr); row-gap:10px; } .cross .why-head-end { grid-column:1/-1; justify-content:space-between; }
-  .cross .why-replay { min-height:40px; padding-inline:10px 13px; } .cross .why-more { min-height:40px; }
+  .cross .why-replay { min-height:40px; padding-inline:10px 13px; } .cross .why-more,.cross .why-links .more { min-height:40px; }
   .cross .why-meta { letter-spacing:.02em; } .cross .why-out { grid-template-columns:minmax(0,1fr); gap:6px; } .cross .why-links { display:flex; flex-wrap:wrap; gap:0 22px; }
   .cross .why-key dl { grid-template-columns:minmax(0,1fr); }
   .cross .why-revised { flex-wrap:wrap; } .cross .why-revised span { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }

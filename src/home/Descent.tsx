@@ -9,7 +9,7 @@ import { COPY } from "./copy";
 import { Instrument } from "./Instrument";
 import { LiveStrata } from "./motion/LiveStrata";
 import { Chip, CountUp, Head, Lede, Section, useInView, usePrefersReducedMotion } from "./primitives";
-import { before, count, failing, finding, joined, lab, left, lesson, losers, papers, run, searches, sharedFail, teacher } from "./story";
+import { before, count, failing, finding, joined, lab, left, lesson, losers, papers, run, searches, sentences, sharedFail, teacher } from "./story";
 import "./descent.css";
 
 const C = COPY.how;
@@ -20,14 +20,14 @@ const LOCAL_COPY = {
   locked: "{n} checks, locked before the first idea",
   firstTeam: "First team",
   searches: "Searches", papers: "Papers found",
-  search: "{n} search", searchesN: "{n} searches", unused: "Not needed in this dig",
+  search: "{n} search", searchesN: "{n} searches", unused: "Not used in this dig",
   cycle: "Cycle {n}", proposed: "{n} ideas proposed", struck: "{n} struck down",
   stoppedBy: "Stopped by", shared: "One check stopped all {n}",
   rule: "New rule {n}",
   team: "The team, revised", added: "Added", gone: "left the team",
   passed: "{n} of {m} passed",
   survivedOf: "1 of {n} ideas survived",
-  pass: "passed", fail: "failed",
+  pass: "passed", fail: "failed", newTab: "opens in a new tab",
   notebook: "See its notebook entry",
   next: "Next: {step}", again: "Back to step one",
 } as const;
@@ -186,7 +186,7 @@ function Surface() {
         {finding.checks?.map((c, i) => <li key={c.name}><Mark pass={c.pass} /><b>K{i + 1}</b>{checkName(c.name)}<span className="sr">: {c.pass ? L.pass : L.fail}.</span></li>)}
       </ul>
       <div className="descent-card-end">
-        {closest && <p><span className="mono-label">{COPY.notebook.fields.closest}</span><a href={closest.url} target="_blank" rel="noreferrer">{closest.title}<Icon name="external" /></a>{closest.year && <small>{closest.year}</small>}</p>}
+        {closest && <p><span className="mono-label">{COPY.notebook.fields.closest}</span><a href={closest.url} target="_blank" rel="noreferrer">{closest.title}<Icon name="external" /><span className="sr"> ({L.newTab})</span></a>{closest.year && <small>{closest.year}</small>}</p>}
         <a className="more" href="#notebook" onClick={() => dispatchEvent(new CustomEvent("rabbithole:entry", { detail: { slug: "earworms" } }))}>{L.notebook}<i aria-hidden="true">›</i></a>
       </div>
     </article>
@@ -241,7 +241,7 @@ export function Descent() {
               <div className="descent-say">
                 <p className="descent-label">[ <b>{two(i + 1)}</b> ]<span>{s.tab}</span></p>
                 <Lede text={s.title} />
-                <p className="descent-note">{s.note}</p>
+                <p className="descent-note">{sentences(s.note).map((line) => <span key={line}>{line} </span>)}</p>
               </div>
               <div className="descent-show">{shows[i]}</div>
             </div>

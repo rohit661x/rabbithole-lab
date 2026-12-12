@@ -22,6 +22,7 @@ const LOCAL_COPY = {
   notebook: "See its notebook entry", notebookAny: "See a notebook entry",
   dig: "Dig this question yourself",
   replay: "Replay",
+  newTab: "opens in a new tab",
 } as const;
 const L = LOCAL_COPY;
 
@@ -71,7 +72,7 @@ function frameAt(run: Specimen, beats: Beat[], shown: number) {
   return {
     ideas, revised, status, done: status === "done",
     proposed: ideas.filter((i) => i.stage !== "undug").length,
-    struck: settled.filter((i) => i.status !== "survived").length,
+    struck: settled.filter((i) => i.status === "struck").length,
     survived: settled.filter((i) => i.status === "survived").length,
   };
 }
@@ -84,6 +85,17 @@ function useAwake() {
     return () => document.removeEventListener("visibilitychange", on);
   }, []);
   return awake;
+}
+
+// Below this width the list is a sideways row of chips.
+function useNarrow() {
+  const [narrow, setNarrow] = useState(() => typeof matchMedia === "function" && matchMedia("(max-width: 899px)").matches);
+  useEffect(() => {
+    const q = matchMedia("(max-width: 899px)"), on = () => setNarrow(q.matches);
+    q.addEventListener("change", on);
+    return () => q.removeEventListener("change", on);
+  }, []);
+  return narrow;
 }
 
 // Where the selected tab sits inside its list, so one highlight can slide to it.
@@ -164,7 +176,8 @@ function IdeaRow({ idea, run, stage, checks, dense }: { idea: Idea; run: Specime
   const pose: RabbitPose = settled ? (won ? "leaping" : "asleep") : stage === "reviewing" ? "digging" : "idle";
   const stop = idea.why && idea.checks.find((c) => c.name === idea.why!.check);
   const known = stop?.id === "K1" && idea.why?.result === "fail"; // a failed search check means the idea is already out there
-  const verdict = won ? C.verdicts.survived : known ? C.verdicts.known : C.verdicts.struck;
+  const unreviewed = idea.status === "unreviewed"; // the run stopped before this idea was reviewed
+  const verdict = won ? C.verdicts.survived : unreviewed ? C.verdicts.unknown : known ? C.verdicts.known : C.verdicts.struck;
   const proof = won && idea.id === run.survivor.id ? run.survivor.proveWrong : null;
   const toggles = settled && dense && Boolean(idea.why || proof); // a long list folds each row to two lines
   return (
@@ -173,7 +186,7 @@ function IdeaRow({ idea, run, stage, checks, dense }: { idea: Idea; run: Specime
       <span className="why-den" aria-hidden="true">{stage !== "undug" && <Rabbit key={pose} pose={pose} />}</span>
       <p className="why-name"><small>{idea.id}</small><b><span>{idea.name}</span></b></p>
       <span className="why-checks">{idea.checks.map((c, k) => <Check key={c.id} id={c.id} name={c.name} result={k < checks ? c.result : "pending"} />)}</span>
-      <span className="why-verdict">{settled && <Chip kind={won ? "pass" : "fail"}>{verdict}</Chip>}</span>
+      <span className="why-verdict">{settled && <Chip kind={won ? "pass" : unreviewed ? "unknown" : "fail"}>{verdict}</Chip>}</span>
       <div className="why-text" id={`${uid}-text`}>
         <p className="why-hyp">{idea.hypothesis}</p>
         {idea.why && <p className="why-after why-fell"><b>{stop?.id ?? ""} · {known ? C.verdicts.known : idea.why.check}{idea.why.result === "unknown" && ` · ${C.verdicts.unknown}`}</b> {idea.why.note}</p>}
@@ -189,7 +202,7 @@ const COUNTERS: { id: keyof typeof C.counters; icon: IconName }[] = [
 ];
 
 export function Why({ onDirect }: { onDirect: (question: string) => void }) {
-  const uid = useId(), reduced = usePrefersReducedMotion(), awake = useAwake();
+  const uid = useId(), reduced = usePrefersReducedMotion(), awake = useAwake(), narrow = useNarrow();
   const [on, setOn] = useState(0), [step, setStep] = useState(0), [round, setRound] = useState(0), [picked, setPicked] = useState(false);
   const run = RUNS[on], beats = useMemo(() => script(run), [run]);
   const block = useRef<HTMLDivElement>(null), grid = useRef<HTMLDivElement>(null), list = useRef<HTMLDivElement>(null), panel = useRef<HTMLDivElement>(null);
@@ -233,7 +246,7 @@ export function Why({ onDirect }: { onDirect: (question: string) => void }) {
         <div className="why-grid" ref={grid}>
           <div className="why-pick">
             <p className="mono-label why-pick-head" id={`${uid}-pick`}>{C.listHeading}</p>
-            <div className="why-tabs" role="tablist" aria-labelledby={`${uid}-pick`} aria-orientation="vertical" onKeyDown={move} ref={list}>
+            <div className="why-tabs" role="tablist" aria-labelledby={`${uid}-pick`} aria-orientation={narrow ? "horizontal" : "vertical"} onKeyDown={move} ref={list}>
               {bar && <i className="why-bar" aria-hidden="true" style={{ transform: `translate(${bar.x}px,${bar.y}px)`, width: bar.w, height: bar.h }} />}
               {RUNS.map((r, i) => (
                 <button key={r.slug} type="button" role="tab" className="why-tab" id={`${uid}-tab-${i}`} aria-selected={i === on} aria-controls={`${uid}-panel`} tabIndex={i === on ? 0 : -1}
@@ -260,7 +273,7 @@ export function Why({ onDirect }: { onDirect: (question: string) => void }) {
             </div>
           </div>
 
-          <div className="why-panel" role="tabpanel" id={`${uid}-panel`} aria-labelledby={`${uid}-tab-${on}`} ref={panel}>
+          <div className="why-panel" role="tabpanel" id={`${uid}-panel`} aria-labelledby={`${uid}-tab-${on}`} data-playing={playing && !f.done} ref={panel}>
             <div className="why-head">
               <span className="why-den" data-live={!f.done} aria-hidden="true"><Rabbit key={String(f.done)} pose={f.done ? "idle" : "digging"} /></span>
               <div className="why-head-text">
@@ -295,7 +308,7 @@ export function Why({ onDirect }: { onDirect: (question: string) => void }) {
               {closest && (
                 <p className="why-closest">
                   <span className="mono-label">{COPY.notebook.fields.closest}</span>
-                  {closest.url ? <a href={closest.url} target="_blank" rel="noreferrer">{closest.title}<Icon name="external" /></a> : <span>{closest.title}</span>}
+                  {closest.url ? <a href={closest.url} target="_blank" rel="noreferrer">{closest.title}<Icon name="external" /><span className="sr"> ({L.newTab})</span></a> : <span>{closest.title}</span>}
                   {closest.year && <span className="why-year">{closest.year}</span>}
                 </p>
               )}
