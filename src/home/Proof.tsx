@@ -1,5 +1,6 @@
 // The proof strip under the replay. We have no customer logos and invent none: it shows what the lab digs through
 // and the apps it works in. Two hairline rows that share one set of columns.
+import { useEffect, useRef, useState } from "react";
 import claudeIcon from "../assets/clients/claude-color.svg";
 import cursorIcon from "../assets/clients/cursor.svg";
 import mcpIcon from "../assets/clients/mcp.svg";
@@ -7,6 +8,7 @@ import chatgptIcon from "../assets/clients/openai.svg";
 import { TOOLS } from "../tools";
 import { COPY } from "./copy";
 import { Instrument } from "./Instrument";
+import { useInView, usePrefersReducedMotion } from "./primitives";
 import "./proof.css";
 
 // Lines the shared copy file does not have yet.
@@ -30,16 +32,30 @@ function Lead({ text }: { text: string }) {
   return <p className="proof-lead"><span>{m ? <>{text.slice(0, m.index)}<b>{m[0]}</b>{text.slice(m.index + m[0].length)}</> : text}</span></p>;
 }
 
+// The lab works through its indexes one at a time: every few seconds the next instrument lights and taps.
+// Quiet on purpose. It rests off screen, in a hidden tab and under reduced motion, and stops for good once the visitor reaches the row.
+function useScan(count: number) {
+  const ref = useRef<HTMLUListElement>(null), seen = useInView(ref), reduced = usePrefersReducedMotion();
+  const [on, setOn] = useState(0), [stopped, setStopped] = useState(false);
+  const live = seen && !reduced && !stopped;
+  useEffect(() => {
+    if (!live) return;
+    const timer = window.setInterval(() => { if (!document.hidden) setOn((i) => (i + 1) % count); }, 2600);
+    return () => clearInterval(timer);
+  }, [live, count]);
+  return { ref, on: live ? on : -1, stop: () => setStopped(true) };
+}
+
 export function Proof() {
-  const C = COPY.proof;
+  const C = COPY.proof, scan = useScan(TOOLS.length);
   return (
     <div className="in proof">
       <div className="proof-row">
         <Lead text={C.indexes} />
-        <ul className="proof-tiles" aria-label={LOCAL_COPY.indexesLabel}>
-          {TOOLS.map((t) => (
+        <ul ref={scan.ref} className="proof-tiles" aria-label={LOCAL_COPY.indexesLabel} data-scan={scan.on >= 0 || undefined} onPointerEnter={scan.stop} onFocus={scan.stop}>
+          {TOOLS.map((t, i) => (
             // Focusable so the line that appears on hover can also be reached from the keyboard.
-            <li key={t.id} className="proof-tile" tabIndex={0}>
+            <li key={t.id} className="proof-tile" tabIndex={0} data-on={scan.on === i || undefined}>
               <span className="proof-name"><Instrument id={t.id} /><b>{t.name}</b></span>
               <small className="proof-does">{t.does}</small>
             </li>

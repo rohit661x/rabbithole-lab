@@ -40,13 +40,12 @@
 .cross .closing-runs .field li button { display:flex; align-items:center; justify-content:space-between; gap:8px 24px; width:100%; min-height:52px; padding:12px var(--closing-pad); border:0; border-top:1px solid var(--hair); font-size:15.5px; line-height:22px; color:var(--ink); outline-offset:-4px; transition:background-color var(--t-fast); }
 .cross .closing-runs .field li button:hover { background-color:color-mix(in srgb,var(--ink) 3%,transparent); }
 .cross .closing-runs .field li button span { min-width:0; font-weight:500; text-decoration:none; text-wrap:pretty; transition:color var(--t-fast); } .cross .closing-runs .field li button:hover span,.cross .closing-runs .field li .on span { color:var(--carrot-ink); text-decoration:none; }
-.cross .closing-runs .field em { flex:none; display:inline-flex; align-items:center; gap:8px; font:400 12px/16px var(--mono); letter-spacing:.04em; text-transform:uppercase; white-space:nowrap; color:var(--label); }
-.cross .closing-runs .field em::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--hair-strong); }
+.cross .closing-runs .field em { flex:none; display:flex; align-items:baseline; gap:8px; max-width:46%; font:400 12px/16px var(--mono); letter-spacing:.04em; text-transform:uppercase; white-space:normal; text-align:left; color:var(--label); }
+.cross .closing-runs .field em::before { content:""; flex:none; width:6px; height:6px; border-radius:50%; background:var(--hair-strong); transform:translateY(-1px); }
 .cross .closing-runs .field em.survived { color:var(--leaf-ink); font-weight:400; } .cross .closing-runs .field em.survived::before { background:var(--leaf); box-shadow:0 0 0 1px var(--leaf-ink); }
 .cross .closing-runs .field em.running { color:var(--carrot-ink); font-weight:400; } .cross .closing-runs .field em.running::before { background:var(--carrot); }
-.cross .closing-runs .field .via { margin-left:2px; padding:1px 5px; border:1px solid var(--hair-strong); border-radius:5px; font:inherit; color:var(--label); }
-.cross .closing-runs .field .list-toggle { display:inline-flex; align-items:center; width:auto; min-height:44px; margin:0 var(--closing-pad) 6px; padding:8px 0; border:0; font-size:14.5px; font-weight:500; color:var(--carrot-ink); text-decoration:none; } .cross .closing-runs .field .list-toggle:hover { text-decoration:underline; text-underline-offset:4px; }
-.cross .closing-runs .field ul+.list-toggle { border-top:0; }
+.cross .closing-runs .field .via { flex:none; align-self:center; margin-left:2px; padding:1px 5px; border:1px solid var(--hair-strong); border-radius:5px; font:inherit; color:var(--label); }
+.cross .closing-runs .field .list-toggle { display:flex; align-items:center; width:100%; min-height:48px; margin:0; padding:10px var(--closing-pad); border:0; border-top:1px solid var(--hair); outline-offset:-4px; font-size:14.5px; font-weight:500; color:var(--carrot-ink); text-decoration:none; } .cross .closing-runs .field .list-toggle:hover { text-decoration:underline; text-underline-offset:4px; }
 .cross .closing-runs .field .fine { padding:12px var(--closing-pad) 18px; border-top:1px solid var(--hair); font-size:13px; line-height:19px; color:var(--soft); }
 .cross .closing-runs #runs .fine { display:none; } /* the panel's own note already says it */
 
@@ -96,7 +95,7 @@
 @media (max-width:899px) {
   .cross .closing-runs { grid-template-columns:minmax(0,1fr); } .cross .closing-runs-body { border-left:0; border-top:1px solid var(--hair); }
   .cross .closing-runs-head { padding-bottom:22px; } .cross .closing-runs-title { font-size:24px; line-height:28px; }
-  .cross .closing-runs .field li button { flex-direction:column; align-items:flex-start; }
+  .cross .closing-runs .field li button { flex-direction:column; align-items:flex-start; } .cross .closing-runs .field em { max-width:none; }
   .cross .footer-top,.cross .footer-legal { grid-template-columns:minmax(0,1fr); }
   .cross .footer-rest { flex-direction:row; align-items:center; border-left:0; border-top:1px solid var(--rule); padding-block:24px; } .cross .footer-den { flex:none; }
   .cross .footer-up { border-left:0; border-top:1px solid var(--rule); }

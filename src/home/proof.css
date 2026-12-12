@@ -18,6 +18,12 @@
 .cross li.proof-tile:hover .proof-name,.cross li.proof-tile:focus-visible .proof-name { transform:translateY(var(--lift)); }
 .cross li.proof-tile:hover .proof-does,.cross li.proof-tile:focus-visible .proof-does { opacity:1; transform:none; }
 
+/* The scan: while it runs only the instrument in use keeps its carrot stroke, and it taps twice. Still pages show every stroke lit. */
+.cross .proof-tiles[data-scan] .instrument .glow { stroke:currentColor; transition:stroke 400ms; }
+.cross .proof-tiles[data-scan] [data-on] .instrument .glow { stroke:var(--carrot); }
+.cross .proof-tiles[data-scan] [data-on] .instrument { transform-origin:50% 88%; animation:proof-tap 480ms ease-in-out 2 alternate; }
+@keyframes proof-tap { to { transform:rotate(-13deg) translateY(1px); } }
+
 /* App tiles are links: a bar draws along the bottom edge and a small label arrives in the corner. */
 .cross .proof-app::after { content:""; position:absolute; inset:auto 0 0; height:2px; background:var(--carrot); transform:scaleX(0); transform-origin:left; transition:transform 260ms var(--ease); }
 .cross .proof-app:hover::after,.cross .proof-app:focus-visible::after { transform:none; }
