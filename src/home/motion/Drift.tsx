@@ -109,13 +109,15 @@ export class Sheet {
 export const pixelRatio = () => Math.min(typeof devicePixelRatio === "number" ? devicePixelRatio : 1, 2);
 
 /** Sparse soil specks drifting behind a heading. Fills its parent, which must be positioned and must isolate
- *  (`.head` gets both from motion.css). Words in the parent are kept clear. */
-export function Drift({ tone = "paper" }: { tone?: "paper" | "soil" }) {
+ *  (`.head` gets both from motion.css). Words in the parent are kept clear. Leave `tone` out and it reads the ground
+ *  from the nearest `.soil` section. */
+export function Drift({ tone }: { tone?: "paper" | "soil" }) {
   const ref = useRef<HTMLCanvasElement>(null), step = useRef<() => void>(() => {});
   const { live } = useLive(ref, "40px");
   useLayoutEffect(() => {
     const canvas = ref.current!, host = canvas.parentElement!;
-    const sheet = new Sheet(canvas, rgb(canvas, tone === "soil" ? "--cream" : "--ink"), monoFont(canvas));
+    const soil = tone ? tone === "soil" : Boolean(canvas.closest(".soil"));
+    const sheet = new Sheet(canvas, rgb(canvas, soil ? "--cream" : "--ink"), monoFont(canvas));
     const seed = Math.round(hash(host.textContent?.length ?? 0, 3) * 900); // each heading gets its own sky, the same on every visit
     let veil = new Float32Array(0), t = 0;
     const paint = () => {
@@ -126,9 +128,9 @@ export function Drift({ tone = "paper" }: { tone?: "paper" | "soil" }) {
         for (let r = 0; r < rows; r++) {
           const v = veil[r * cols + c];
           if (v < .04) continue;
-          const cloud = ease(.54, .84, noise(c * CW / 180 + seed, (r * CH - t * 5) / 150)); // loose clusters, sinking slowly
+          const cloud = ease(.4, .8, noise(c * CW / 170 + seed, (r * CH - t * 5) / 140)); // loose clusters, sinking slowly
           const grain = hash(c + seed, r - fallen), kind = hash(c - seed, r - fallen);
-          sheet.put(c, r, grain < cloud * .34 ? 1 + Math.floor(kind * (2 + cloud * 8)) : 0, (.1 + .06 * kind) * v);
+          sheet.put(c, r, grain < cloud * .62 ? 1 + Math.floor(kind * (2.5 + cloud * 8.5)) : 0, (.1 + .06 * kind) * v);
         }
       }
     };
@@ -141,7 +143,8 @@ export function Drift({ tone = "paper" }: { tone?: "paper" | "soil" }) {
       for (let r = 0; r < sheet.rows; r++) for (let c = 0; c < sheet.cols; c++) {
         const x = c * CW + CW / 2, y = r * CH + CH / 2;
         // Clear around the words (or the centre, when there are none) and fade out at the edges.
-        const open = words.length ? ease(20, 130, nearest(words, x, y)) : ease(.45, 1, Math.hypot((x - w / 2) / (w / 2), (y - h / 2) / (h / 2)));
+        // Words want more air above and below than beside them, so a pixel of height counts for less than half.
+        const open = words.length ? ease(20, 130, Math.min(...words.map((b) => Math.hypot(Math.max(b.x - x, 0, x - b.x - b.w), .45 * Math.max(b.y - y, 0, y - b.y - b.h))))) : ease(.45, 1, Math.hypot((x - w / 2) / (w / 2), (y - h / 2) / (h / 2)));
         veil[r * sheet.cols + c] = open * ease(0, 30, Math.min(x, w - x)) * ease(0, 40, Math.min(y, h - y));
       }
       paint();
@@ -149,9 +152,8 @@ export function Drift({ tone = "paper" }: { tone?: "paper" | "soil" }) {
     step.current = () => { t += 1 / 12; paint(); };
     const sizes = new ResizeObserver(fit); // also runs once now, before the first paint
     sizes.observe(canvas);
-    let gone = false;
-    document.fonts?.ready.then(() => { if (!gone) fit(); });
-    return () => { gone = true; sizes.disconnect(); };
+    document.fonts?.addEventListener?.("loadingdone", fit); // the words move when the fonts arrive
+    return () => { sizes.disconnect(); document.fonts?.removeEventListener?.("loadingdone", fit); };
   }, [tone]);
   useEffect(() => (live ? every(12, () => step.current()) : undefined), [live]);
   return <canvas ref={ref} className="mo-drift" aria-hidden="true" />;

@@ -23,7 +23,7 @@
 .cross .mo-gauge ol { list-style:none; padding:0; }
 .cross .mo-gauge li { position:relative; height:30px; }
 .cross .mo-gauge button { position:relative; display:block; width:100%; height:100%; } .cross .mo-gauge button:focus-visible { outline-width:2px; outline-offset:-1px; }
-.cross .mo-gauge button::before { content:""; position:absolute; right:0; top:calc(50% - .75px); width:7px; height:1.5px; background:var(--label); transition:width var(--t-fast),background-color var(--t-fast),opacity var(--t-fast); }
+.cross .mo-gauge button::before { content:""; position:absolute; right:0; top:calc(50% - .5px); width:7px; height:1px; background:var(--label); transition:width var(--t-fast),background-color var(--t-fast),opacity var(--t-fast); }
 .cross .mo-gauge button:hover::before,.cross .mo-gauge button:focus-visible::before { width:13px; background:var(--carrot-ink); }
 .cross .mo-gauge button[aria-current]::before { opacity:0; }
 /* Two small graduations between each pair of ticks. */
@@ -57,7 +57,7 @@
 /* Small answers to the pointer, all 150 ms. Wrapped in :where() so any section can overrule them. */
 /* A cell that leads somewhere lifts a little and shows an arrow in its corner. */
 .cross :where(.cell) { transition:background-color var(--t-fast); }
-.cross :where(.cell:has(a,button))::after { content:""; position:absolute; top:16px; right:16px; width:8px; height:8px; color:var(--carrot-ink); border:solid currentColor; border-width:1.5px 1.5px 0 0; background:linear-gradient(to top right,transparent calc(50% - .8px),currentColor calc(50% - .8px) calc(50% + .8px),transparent calc(50% + .8px)); opacity:0; transform:translate(-3px,3px); transition:opacity var(--t-fast),transform var(--t-fast) var(--ease); pointer-events:none; }
+.cross :where(.cell:has(a,button))::after { content:""; position:absolute; top:16px; right:16px; width:8px; height:8px; color:var(--carrot-ink); border:solid currentColor; border-width:1.5px 1.5px 0 0; background:linear-gradient(to bottom right,transparent calc(50% - .8px),currentColor calc(50% - .8px) calc(50% + .8px),transparent calc(50% + .8px)); opacity:0; transform:translate(-3px,3px); transition:opacity var(--t-fast),transform var(--t-fast) var(--ease); pointer-events:none; }
 .cross :where(.cell:has(a,button):hover) { background-color:color-mix(in srgb,var(--card) 64%,transparent); }
 .cross :where(.cell:has(a,button):hover)::after { opacity:1; transform:none; }
 .cross :where(.sec.soil .cell:has(a,button):hover) { background-color:#ffffff0a; } .cross :where(.sec.soil .cell:has(a,button))::after { color:var(--carrot-lit); }

@@ -25,7 +25,7 @@ const DUST = [".", ".", "·", "·", ":", "°"];
 type Part = { len: number; x0: number; y0: number; x1: number; y1: number; turn?: { cx: number; cy: number; from: number; to: number } };
 type Tunnel = { parts: Part[]; len: number; dug: number; speed: number; alpha: number; fade: number; nodes: number[]; cells: number[]; start: number };
 type Home = { id: number; x: number; y: number; show: number };
-type Glyph = { home: Home; squares: number[][]; steps: number[]; step: number; next: number; lit: number; end: number };
+type Glyph = { home: Home; art: string[]; squares: number[][]; steps: number[]; step: number; next: number; lit: number; end: number };
 type Field = { x: number; y: number; cols: number; rows: number; side: number; seed: number; sheet: Sheet; open: Float32Array };
 type Mote = { x: number; y: number; ch: string; alpha: number; fall: number; phase: number; show: number };
 
@@ -39,14 +39,15 @@ function scene(root: HTMLElement, canvas: HTMLCanvasElement) {
   let W = 0, H = 0, dpr = 1, phone = false, rnd = Math.random;
   let words: Box[] = [], lines: { x: number; y: number; w: number; h: number; fill: CanvasGradient }[] = [], dots: number[][] = [];
   let homes: Home[] = [], fields: Field[] = [], tunnels: Tunnel[] = [], glyphs: Glyph[] = [], motes: Mote[] = [];
-  let clock = 0, beat = 0, soilClock = 0, nextDig = 300, nextGlyph = 700, wantGlyphs = 4;
+  let clock = 0, beat = 0, soilClock = 0, nextDig = 300, nextGlyph = 700, wantGlyphs = 4, laid = "", nextLook = 1500;
   const point = { x: 0, y: 0, tx: 0, ty: 0, on: false, heat: 0 };
   const taken = new Set<number>(); // lattice nodes under a tunnel, so tunnels never cross
 
   // The same clearing as the old CSS mask: nothing shows in the middle of the hero, where the words are.
   const mask = (x: number, y: number) => phone ? clamp01(1 - y / 120) : clamp01((Math.hypot((x - W * .5) / (W * .46), (y - H * .46) / (H * .62)) - .72) / .28);
   const hits = (x: number, y: number, w: number, h: number, pad: number) => words.some((b) => b.x < x + w + pad && b.x + b.w > x - pad && b.y < y + h + pad && b.y + b.h > y - pad);
-  const veil = (x: number, y: number) => mask(x, y) * ease(8, 44, nearest(words, x, y));
+  // Dust may fall anywhere that is clear of words. On a phone that is all the room there is, so the mask does not apply to it.
+  const veil = (x: number, y: number) => (phone ? 1 : mask(x, y)) * ease(8, 44, nearest(words, x, y));
   const pick = <T,>(list: T[]) => list[Math.floor(rnd() * list.length)];
 
   // ── Soil either side of the question box ──
@@ -153,14 +154,16 @@ function scene(root: HTMLElement, canvas: HTMLCanvasElement) {
 
   // ── Glyphs: a drawing builds in a few steps, flashes once as it lands, rests, then clears ──
   function grow(home: Home, done = false): Glyph {
-    const art = pick(GLYPHS), order = pick([(x: number, y: number) => -y, (x: number, y: number) => Math.hypot(x - 4, y - 4), (x: number, y: number) => x + y]);
+    const art = pick(GLYPHS.filter((a) => !glyphs.some((g) => g.art === a))), order = pick([(x: number, y: number) => -y, (x: number, y: number) => Math.hypot(x - 4, y - 4), (x: number, y: number) => x + y]);
     const squares = art.flatMap((row, y) => [...row].map((ch, x) => [x, y, ch === "c" ? 1 : 0, order(x, y) + rnd() * 1.5, ch === "."  ? 0 : 1])).filter((s) => s[4]).sort((p, q) => p[3] - q[3]);
     const count = 4 + Math.floor(rnd() * 5), steps = Array.from({ length: count }, (_, i) => Math.ceil(squares.length * (i + 1) / count));
     const life = Math.max(2500, Math.min(9500, (count - 1) * 500 + 600 + rnd() * 6400));
-    return { home, squares, steps, step: done ? count - 1 : 0, next: done ? Infinity : clock + 400 + rnd() * 200, lit: done ? 0 : Infinity, end: clock + life };
+    return { home, art, squares, steps, step: done ? count - 1 : 0, next: done ? Infinity : clock + 400 + rnd() * 200, lit: done ? 0 : Infinity, end: clock + life };
   }
   const homeFree = (h: Home) => !glyphs.some((g) => Math.abs(g.home.x - h.x) <= CELL && Math.abs(g.home.y - h.y) <= CELL) && !tunnels.some((t) => t.cells.includes(h.id));
 
+  // Where the words are, as one string: if a late font or a new line moves them, the scene is laid out again.
+  const layout = () => { const o = root.getBoundingClientRect(); return [...host.querySelectorAll("h1,p,a,button,label,form")].map((el) => { const r = el.getBoundingClientRect(); return `${Math.round(r.left - o.left)},${Math.round(r.top - o.top)},${Math.round(r.width)}`; }).join(" "); };
   function fit() {
     const w = root.clientWidth, h = root.clientHeight;
     if (!w || !h) return false;
@@ -169,6 +172,7 @@ function scene(root: HTMLElement, canvas: HTMLCanvasElement) {
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     const o = root.getBoundingClientRect(), box = (r: DOMRect): Box => ({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height });
     words = [...wordBoxes(host, root), ...[...root.querySelectorAll(".spark")].map((el) => box(el.getBoundingClientRect())).filter((b) => b.w)];
+    laid = layout();
 
     const faded = (x0: number, y0: number, x1: number, y1: number) => { // a hairline whose strength follows the mask along its length
       const g = ctx.createLinearGradient(x0, y0, x1, y1), n = Math.ceil((x1 - x0 + y1 - y0) / 20);
@@ -183,7 +187,7 @@ function scene(root: HTMLElement, canvas: HTMLCanvasElement) {
     fields = [];
     const form = host.querySelector("form"), ask = (form?.parentElement ?? form)?.getBoundingClientRect();
     if (ask && !phone) {
-      const rows = Math.round(Math.min(312, Math.max(182, H * .35)) / CH);
+      const rows = Math.round(Math.min(338, Math.max(182, H * .38)) / CH);
       for (const side of [1, -1]) {
         const from = side > 0 ? 0 : ask.right - o.left + 22, to = side > 0 ? ask.left - o.left - 22 : W, cols = Math.floor((to - from) / CW);
         if (cols < 10) continue;
@@ -206,10 +210,10 @@ function scene(root: HTMLElement, canvas: HTMLCanvasElement) {
   }
 
   function dust(fill: boolean) {
-    const want = phone ? 10 : Math.round(W * H / 26000);
+    const want = Math.min(42, Math.round(W * H / 26000));
     while (motes.length < want) {
       const m: Mote = { x: 0, y: 0, ch: pick(DUST), alpha: .09 + rnd() * .08, fall: 3 + rnd() * 5, phase: rnd() * 6.3, show: 0 };
-      for (let i = 0; i < 16; i++) { m.x = rnd() * W; m.y = fill ? rnd() * H : -4; if (mask(m.x, Math.max(m.y, 24)) > .3 && m.y < soilTop(m.x)) break; }
+      for (let i = 0; i < 16; i++) { m.x = rnd() * W; m.y = fill ? rnd() * H : -4; if ((phone || mask(m.x, Math.max(m.y, 24)) > .3) && m.y < soilTop(m.x)) break; }
       motes.push(m);
     }
     for (const m of motes) {
@@ -221,6 +225,7 @@ function scene(root: HTMLElement, canvas: HTMLCanvasElement) {
 
   function step(dt: number) {
     clock += dt;
+    if (clock >= nextLook) { nextLook = clock + 1500; if (layout() !== laid) fit(); }
     for (const t of tunnels) if (t.dug < t.len) t.dug = Math.min(t.len, t.dug + t.speed * dt / 1000); else t.fade += dt / 1000;
     tunnels = tunnels.filter((t) => t.fade < 1 || (t.nodes.forEach((n) => taken.delete(n)), false));
     if (clock >= nextDig && tunnels.length < (phone ? 1 : W < 900 ? 2 : 3)) { const t = dig(); if (t) tunnels.push(t); nextDig = clock + 1100 + rnd() * 2400; }
@@ -312,9 +317,8 @@ export function Burrow() {
     const fit = () => { if (s.fit()) calm.current ? s.still() : s.draw(); };
     const sizes = new ResizeObserver(fit); // also runs once now, before the first paint
     sizes.observe(root.current!);
-    let gone = false;
-    document.fonts?.ready.then(() => { if (!gone) fit(); }); // the words move when the fonts arrive
-    return () => { gone = true; sizes.disconnect(); };
+    document.fonts?.addEventListener?.("loadingdone", fit); // the words move when the fonts arrive
+    return () => { sizes.disconnect(); document.fonts?.removeEventListener?.("loadingdone", fit); };
   }, []);
   useEffect(() => { if (reduced && made.current?.fit()) made.current.still(); }, [reduced]);
   useEffect(() => {
