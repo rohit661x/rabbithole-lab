@@ -82,3 +82,4 @@
 
 .cross .count-up { font-variant-numeric:tabular-nums; }
 @media (max-width:1279px) { .cross .in { border-inline:0; } .cross .sec>.in::before,.cross .sec>.in::after { display:none; } }
+.cross pre code { font:inherit; }
