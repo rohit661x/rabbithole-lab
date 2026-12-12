@@ -1,5 +1,5 @@
 // Section 8 and the footer: the closing statement, the question box again, the visitor's digs, and the bottom of the burrow.
-import { type ReactNode, type RefObject, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { API_BASE } from "../api";
 import { Icon } from "../brand/icons";
 import { EARWORM_EXAMPLE_URL } from "../example-route";
@@ -134,7 +134,7 @@ export function Closing({ labs, onStart, onDirect }: { labs: ReactNode; onStart:
 
       <div className="closing-runs" id="digs">
         <div className="closing-runs-head">
-          <h3 className="closing-runs-title">{C.runs.title}</h3>
+          <h2 className="closing-runs-title">{C.runs.title}</h2>
           <p className="closing-runs-note">{C.runs.note}</p>
         </div>
         <div className="closing-runs-body">
@@ -148,11 +148,12 @@ export function Closing({ labs, onStart, onDirect }: { labs: ReactNode; onStart:
 }
 
 export function Footer() {
-  const F = COPY.footer;
+  const F = COPY.footer, uid = useId();
   // Every struck-down idea in the real runs this page shows. They are what lies at the bottom of the burrow.
   const struck = SPECIMENS.reduce((n, s) => n + s.ideas.filter((i) => i.status === "struck").length, 0);
   return (
-    <footer className="sec soil footer" data-depth={9}>
+    // Named and numbered like a section, so the depth gauge can count it as the last stop.
+    <footer className="sec soil footer" data-depth={9} role="group" aria-label={LOCAL_COPY.bedrock}>
       <LiveStrata rows={120} from={.3} to={1} />
       <div className="in">
         <div className="footer-top">
@@ -169,10 +170,10 @@ export function Footer() {
         </div>
 
         <nav className="footer-links" aria-label={LOCAL_COPY.footerNav}>
-          {F.columns.map((col) => (
+          {F.columns.map((col, i) => (
             <div key={col.title} className="footer-col">
-              <h3 className="footer-col-title">{col.title}</h3>
-              <ul>
+              <p className="footer-col-title" id={`${uid}-${i}`}>{col.title}</p>
+              <ul aria-labelledby={`${uid}-${i}`}>
                 {col.links.map((label) => {
                   const to = TARGETS[label];
                   return <li key={label}>{to
