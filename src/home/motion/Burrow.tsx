@@ -7,7 +7,7 @@ import "./motion.css";
 
 const CELL = 101, HALF = CELL / 2; // the grid pitch; tunnels also turn at the half pitch
 const BEND = 12;                   // radius of a tunnel's corner
-const AIR = 30;                    // a tunnel keeps this far from any word
+const AIR = 24;                    // a tunnel keeps this far from any word
 const FPS = 24;                    // drawing; specks and soil step at 12
 
 // Pixel drawings from our world, 9 by 9. `#` is a square, `c` a carrot square.
@@ -127,7 +127,7 @@ function scene(root: HTMLElement, canvas: HTMLCanvasElement) {
     }
     return { parts, len };
   }
-  function dig(): Tunnel | null {
+  function dig(deep = 0): Tunnel | null { // `deep`: how far down the hero it must get, 0..1
     const starts: number[] = [];
     // Not from a mouth another tunnel has only just left; and lines are twice as likely as cell centres.
     for (let a = 1; a * HALF < W - 8; a++) if (nodeFree(a, 0) && stepFree(a, 0, a, 1) && !tunnels.some((t) => Math.abs(t.start - a) < 2 && t.dug < 320)) starts.push(a, ...(a % 2 ? [] : [a]));
@@ -139,7 +139,7 @@ function scene(root: HTMLElement, canvas: HTMLCanvasElement) {
     let best: number[][] = [], bestScore = 0;
     for (let i = 0; i < 10; i++) {
       const p = walk(pick(mouths)), own = p.filter(([a, b]) => !taken.has(key(a, b))).length, score = p[p.length - 1][1] + own + rnd() * 3;
-      if (p.length >= 4 && own >= Math.max(4, p.length * .45) && score > bestScore) { best = p; bestScore = score; }
+      if (p.length >= 4 && p[p.length - 1][1] * HALF >= deep * H && own >= Math.max(4, p.length * .45) && score > bestScore) { best = p; bestScore = score; }
     }
     if (!best.length) return null;
     const cells = best.slice(1).map((p, i) => cellOf(best[i][0], best[i][1], p[0], p[1])).filter((c) => c >= 0);
@@ -314,7 +314,7 @@ function scene(root: HTMLElement, canvas: HTMLCanvasElement) {
     /** One finished frame for visitors who asked for no motion: the same on every visit. */
     still() {
       rnd = seeded(7); tunnels = []; glyphs = []; motes = []; taken.clear(); clock = 0; soilClock = 0;
-      for (let i = 0; i < 3; i++) { const t = dig(); if (t) { t.dug = t.len; tunnels.push(t); } }
+      for (let i = 0; i < 3; i++) { const t = dig(.5); if (t) { t.dug = t.len; tunnels.push(t); } } // only tunnels that got somewhere: a stub looks unfinished when nothing moves
       for (let i = 0; i < 3; i++) { const free = homes.filter(homeFree); if (free.length) glyphs.push(grow(pick(free), true)); }
       soil(); dust(true); draw();
       rnd = Math.random;
