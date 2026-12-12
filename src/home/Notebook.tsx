@@ -105,7 +105,7 @@ function Prior({ work }: { work: NonNullable<Specimen["survivor"]["closest"]> })
 }
 
 type SheetState = "on" | "in" | "out" | "off";
-function Sheet({ entry, state, name, turns, typing }: { entry: Specimen; state: SheetState; name: string; turns: number; typing: boolean }) {
+function Sheet({ entry, state, name, turns, typing, onSign }: { entry: Specimen; state: SheetState; name: string; turns: number; typing: boolean; onSign: () => void }) {
   const s = entry.survivor, shown = state === "on" || state === "in";
   return (
     <article className="nb-sheet" data-state={state} aria-label={shown ? "Notebook entry" : undefined} aria-hidden={shown ? undefined : true} inert={!shown}>
@@ -131,7 +131,8 @@ function Sheet({ entry, state, name, turns, typing }: { entry: Specimen; state: 
         </div>
         {s.proveWrong && <div className="nb-wrong"><h4 className="nb-h">{F.falsify}</h4><p>{s.proveWrong}</p></div>}
         <div className="nb-sign">
-          <p className="nb-by"><span className="nb-h">{F.proposedBy}</span><Signature name={name} on={shown} turns={turns} typing={typing} /></p>
+          {/* A click on the line goes to the name field: a shortcut for the mouse. The field itself is the control. */}
+          <p className="nb-by" onClick={onSign}><span className="nb-h">{F.proposedBy}</span><Signature name={name} on={shown} turns={turns} typing={typing} /></p>
           <p className="nb-on"><span className="nb-h">{F.date}</span><time dateTime={entry.ranOn}>{longDate(entry.ranOn)}</time></p>
         </div>
         <p className="nb-imprint" aria-hidden="true"><Rabbit />{COPY.nav.brand}</p>
@@ -226,7 +227,7 @@ export function Notebook() {
 
         <div className="nb-stage" role="tabpanel" id={`${uid}-panel`} aria-labelledby={`${uid}-tab-${slug}`}>
           <div ref={desk} className="nb-desk" data-seen={seen} data-live={live}>
-            {ENTRIES.map((e) => <Sheet key={e.slug} entry={e} name={signed} turns={turns} typing={typing} state={e.slug === slug ? (turns ? "in" : "on") : e.slug === gone ? "out" : "off"} />)}
+            {ENTRIES.map((e) => <Sheet key={e.slug} entry={e} name={signed} turns={turns} typing={typing} onSign={() => document.getElementById(`${uid}-name`)?.focus()} state={e.slug === slug ? (turns ? "in" : "on") : e.slug === gone ? "out" : "off"} />)}
           </div>
         </div>
 
