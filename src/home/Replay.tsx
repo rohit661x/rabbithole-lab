@@ -3,7 +3,8 @@ import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { countPapers, type Node } from "../data";
 import { Rabbit } from "../Rabbit";
 import { Instrument, toolId } from "./Instrument";
-import { Strata, Window } from "./primitives";
+import { LiveStrata } from "./motion/LiveStrata";
+import { Window } from "./primitives";
 import { last, losers, of, run, teacher, toolsOf } from "./story";
 import "./replay.css";
 
@@ -68,7 +69,7 @@ export function Replay({ seen, finished, title, states }: { seen: Node[]; finish
     <Window className="replay" title={<>{title} {run.question}</>} state={finished ? states.surfaced : states.digging}>
       <div className="ground">
         <svg className="grass" viewBox="0 0 1440 34" preserveAspectRatio="none" aria-hidden="true"><path d="M0 10C120 2 200 16 340 10S560 3 700 9S900 16 1040 10S1280 3 1440 9V34H0z" /></svg>
-        <Strata rows={34} from={.05} to={.5} />
+        <LiveStrata rows={34} from={.05} to={.5} />
         <Dig seen={seen} finished={finished} />
       </div>
     </Window>

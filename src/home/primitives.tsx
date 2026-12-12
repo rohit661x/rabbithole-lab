@@ -1,6 +1,7 @@
 // Shared building blocks for the homepage. Sections compose these and never restyle them.
 import { type ReactNode, type RefObject, useEffect, useId, useRef, useState } from "react";
 import { Rabbit } from "../Rabbit";
+import { Drift } from "./motion/Drift";
 import "./primitives.css";
 
 /** A heading with exactly one carrot phrase. */
@@ -45,6 +46,7 @@ export const Lede = ({ text, className = "" }: { text: TwoTone; className?: stri
 export function Head({ kicker, title, lede, id, align = "center", children }: { kicker?: ReactNode; title: Heading; lede?: TwoTone; id?: string; align?: "center" | "left"; children?: ReactNode }) {
   return (
     <div className={`head ${align}`}>
+      <Drift />
       {kicker && <Kicker>{kicker}</Kicker>}
       <Title text={title} id={id} />
       {lede && <Lede text={lede} />}
