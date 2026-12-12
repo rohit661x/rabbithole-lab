@@ -7,6 +7,7 @@ import "./motion.css";
 
 const CELL = 101, HALF = CELL / 2; // the grid pitch; tunnels also turn at the half pitch
 const BEND = 12;                   // radius of a tunnel's corner
+const AIR = 30;                    // a tunnel keeps this far from any word
 const FPS = 24;                    // drawing; specks and soil step at 12
 
 // Pixel drawings from our world, 9 by 9. `#` is a square, `c` a carrot square.
@@ -37,15 +38,17 @@ function scene(root: HTMLElement, canvas: HTMLCanvasElement) {
   const host = root.parentElement!, ctx = canvas.getContext("2d")!, font = monoFont(root);
   const ink = rgb(root, "--ink"), hair = rgb(root, "--hair"), strong = rgb(root, "--hair-strong"), carrot = rgb(root, "--carrot"), card = rgb(root, "--card");
   let W = 0, H = 0, dpr = 1, phone = false, rnd = Math.random;
-  let words: Box[] = [], lines: { x: number; y: number; w: number; h: number; fill: CanvasGradient }[] = [], dots: number[][] = [];
+  let words: Box[] = [], marks: Box[] = [], lines: { x: number; y: number; w: number; h: number; fill: CanvasGradient }[] = [], dots: number[][] = [];
   let homes: Home[] = [], fields: Field[] = [], tunnels: Tunnel[] = [], glyphs: Glyph[] = [], motes: Mote[] = [];
   let clock = 0, beat = 0, soilClock = 0, nextDig = 300, nextGlyph = 700, wantGlyphs = 4, laid = "", nextLook = 1500;
   const point = { x: 0, y: 0, tx: 0, ty: 0, on: false, heat: 0 };
-  const taken = new Set<number>(); // lattice nodes under a tunnel, so tunnels never cross
+  let taken = new Set<number>(); // lattice nodes already under a tunnel: a new one may share a stretch, like roots off one trunk, but must then go its own way
 
   // The same clearing as the old CSS mask: nothing shows in the middle of the hero, where the words are.
   const mask = (x: number, y: number) => phone ? clamp01(1 - y / 120) : clamp01((Math.hypot((x - W * .5) / (W * .46), (y - H * .46) / (H * .62)) - .72) / .28);
-  const hits = (x: number, y: number, w: number, h: number, pad: number) => words.some((b) => b.x < x + w + pad && b.x + b.w > x - pad && b.y < y + h + pad && b.y + b.h > y - pad);
+  const touches = (b: Box, x: number, y: number, w: number, h: number, pad: number) => b.x < x + w + pad && b.x + b.w > x - pad && b.y < y + h + pad && b.y + b.h > y - pad;
+  // Is this box too near a word (within `pad`) or one of the two markers (which need less room)?
+  const hits = (x: number, y: number, w: number, h: number, pad: number) => words.some((b) => touches(b, x, y, w, h, pad)) || marks.some((b) => touches(b, x, y, w, h, Math.min(pad, 12)));
   // Dust may fall anywhere that is clear of words. On a phone that is all the room there is, so the mask does not apply to it.
   const veil = (x: number, y: number) => (phone ? 1 : mask(x, y)) * ease(8, 44, nearest(words, x, y));
   const pick = <T,>(list: T[]) => list[Math.floor(rnd() * list.length)];
@@ -76,12 +79,12 @@ function scene(root: HTMLElement, canvas: HTMLCanvasElement) {
   // ── Tunnels: paths on the half-pitch lattice, always downwards, never through words, glyphs or each other ──
   const key = (a: number, b: number) => b * 1000 + a;
   const at = (a: number, b: number) => [a * HALF + .5, Math.min(b * HALF + .5, H)];
-  const nodeFree = (a: number, b: number) => { const [x, y] = at(a, b); return a > 0 && x < W - 8 && mask(x, y) >= .38 && !hits(x, y, 0, 0, 14) && !taken.has(key(a, b)); };
+  const nodeFree = (a: number, b: number) => { const [x, y] = at(a, b); return a > 0 && x < W - 8 && mask(x, y) >= .38 && !hits(x, y, 0, 0, AIR); };
   // A step off the grid lines runs through the middle of a cell. It may not if a drawing lives there.
   const cellOf = (a: number, b: number, a1: number, b1: number) => a === a1 ? (a % 2 ? Math.floor(b / 2) * 100 + (a - 1) / 2 : -1) : (b % 2 ? ((b - 1) / 2) * 100 + Math.floor(Math.min(a, a1) / 2) : -1);
   const stepFree = (a: number, b: number, a1: number, b1: number) => {
     const [x, y] = at(a, b), [x1, y1] = at(a1, b1);
-    return nodeFree(a1, b1) && !hits(Math.min(x, x1), Math.min(y, y1), Math.abs(x1 - x), Math.abs(y1 - y), 12) && !glyphs.some((g) => g.home.id === cellOf(a, b, a1, b1));
+    return nodeFree(a1, b1) && !hits(Math.min(x, x1), Math.min(y, y1), Math.abs(x1 - x), Math.abs(y1 - y), AIR) && !glyphs.some((g) => g.home.id === cellOf(a, b, a1, b1));
   };
   function walk(a: number) {
     const path = [[a, 0]];
@@ -91,8 +94,11 @@ function scene(root: HTMLElement, canvas: HTMLCanvasElement) {
       let go: number | null = null; // 0 is down, ±1 sideways
       if (run) go = down && (run > 1 || rnd() < .55 || !stepFree(a, b, a + side, b)) ? 0 : stepFree(a, b, a + side, b) && run < 3 ? side : down ? 0 : null;
       else {
-        const sides = b > 0 && straight > 1 && b * HALF < H - 64 ? [-1, 1].filter((d) => stepFree(a, b, a + d, b)) : [];
-        go = sides.length && rnd() < (down ? (a % 2 ? .4 : .2) : 1) ? pick(sides) : down ? 0 : null;
+        // Long straight runs with the odd turn read as roots; quick turns back and forth read as a circuit board.
+        const sides = b > 0 && (straight > 2 || !down) && b * HALF < H - 64 ? [-1, 1].filter((d) => stepFree(a, b, a + d, b)) : [];
+        const fresh = sides.filter((d) => !taken.has(key(a + d, b))), shared = taken.has(key(a, b + 1)); // on another tunnel's path, be keener to leave it
+        const onward = (fresh.length ? fresh : sides).filter((d) => d !== -side || rnd() < .3); // seldom straight back the way it last came
+        go = onward.length && rnd() < (!down ? 1 : shared && fresh.length ? .5 : a % 2 ? .3 : .14) ? pick(onward) : down ? 0 : null;
       }
       if (go === null) break;
       if (go) { a += go; side = go; run++; straight = 0; } else { b++; run = 0; straight++; }
@@ -123,11 +129,19 @@ function scene(root: HTMLElement, canvas: HTMLCanvasElement) {
   }
   function dig(): Tunnel | null {
     const starts: number[] = [];
-    for (let a = 1; a * HALF < W - 8; a++) if (nodeFree(a, 0) && stepFree(a, 0, a, 1) && !tunnels.some((t) => Math.abs(t.start - a) < 2)) starts.push(a, ...(a % 2 ? [] : [a])); // lines twice as likely as cell centres
+    // Not from a mouth another tunnel has only just left; and lines are twice as likely as cell centres.
+    for (let a = 1; a * HALF < W - 8; a++) if (nodeFree(a, 0) && stepFree(a, 0, a, 1) && !tunnels.some((t) => Math.abs(t.start - a) < 2 && t.dug < 320)) starts.push(a, ...(a % 2 ? [] : [a]));
     if (!starts.length) return null;
-    let best: number[][] = [];
-    for (let i = 0; i < 8; i++) { const p = walk(pick(starts)); if (p[p.length - 1][1] + rnd() * 3 > (best[best.length - 1]?.[1] ?? 0)) best = p; }
-    if (best.length < 4) return null;
+    // Keep the two sides in balance: start on the side with fewer tunnels when it has a way in.
+    const left = (a: number) => a * HALF < W / 2, lean = tunnels.filter((t) => left(t.start)).length * 2 - tunnels.length;
+    const from = lean ? starts.filter((a) => left(a) === lean < 0) : [], mouths = from.length ? from : starts;
+    // Of a few tries, keep the one that goes deepest on the most ground of its own.
+    let best: number[][] = [], bestScore = 0;
+    for (let i = 0; i < 10; i++) {
+      const p = walk(pick(mouths)), own = p.filter(([a, b]) => !taken.has(key(a, b))).length, score = p[p.length - 1][1] + own + rnd() * 3;
+      if (p.length >= 4 && own >= Math.max(4, p.length * .45) && score > bestScore) { best = p; bestScore = score; }
+    }
+    if (!best.length) return null;
     const cells = best.slice(1).map((p, i) => cellOf(best[i][0], best[i][1], p[0], p[1])).filter((c) => c >= 0);
     for (const [a, b] of best) taken.add(key(a, b));
     return { ...shape(best), dug: 0, speed: 74 + rnd() * 44, alpha: .08 + rnd() * .04, fade: 0, nodes: best.map(([a, b]) => key(a, b)), cells, start: best[0][0] };
@@ -171,7 +185,8 @@ function scene(root: HTMLElement, canvas: HTMLCanvasElement) {
     W = w; H = h; dpr = pixelRatio(); phone = matchMedia("(max-width:600px)").matches;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr);
     const o = root.getBoundingClientRect(), box = (r: DOMRect): Box => ({ x: r.left - o.left, y: r.top - o.top, w: r.width, h: r.height });
-    words = [...wordBoxes(host, root), ...[...root.querySelectorAll(".spark")].map((el) => box(el.getBoundingClientRect())).filter((b) => b.w)];
+    words = wordBoxes(host, root);
+    marks = [...root.querySelectorAll(".spark")].map((el) => box(el.getBoundingClientRect())).filter((b) => b.w);
     laid = layout();
 
     const faded = (x0: number, y0: number, x1: number, y1: number) => { // a hairline whose strength follows the mask along its length
@@ -227,8 +242,8 @@ function scene(root: HTMLElement, canvas: HTMLCanvasElement) {
     clock += dt;
     if (clock >= nextLook) { nextLook = clock + 1500; if (layout() !== laid || pixelRatio() !== dpr) fit(); }
     for (const t of tunnels) if (t.dug < t.len) t.dug = Math.min(t.len, t.dug + t.speed * dt / 1000); else t.fade += dt / 1000;
-    tunnels = tunnels.filter((t) => t.fade < 1 || (t.nodes.forEach((n) => taken.delete(n)), false));
-    if (clock >= nextDig && tunnels.length < (phone ? 1 : W < 900 ? 2 : 3)) { const t = dig(); if (t) tunnels.push(t); nextDig = clock + 1100 + rnd() * 2400; }
+    if (tunnels.some((t) => t.fade >= 1)) { tunnels = tunnels.filter((t) => t.fade < 1); taken = new Set(tunnels.flatMap((t) => t.nodes)); }
+    if (clock >= nextDig && tunnels.length < (phone ? 1 : W < 900 ? 2 : 3)) { const t = dig(); if (t) tunnels.push(t); nextDig = clock + 800 + rnd() * 1800; }
     for (const g of glyphs) if (clock >= g.next) { g.step++; if (g.step < g.steps.length - 1) g.next = clock + 400 + rnd() * 200; else { g.next = Infinity; g.lit = clock; } }
     glyphs = glyphs.filter((g) => clock < g.end + 120);
     if (clock >= nextGlyph && glyphs.length < wantGlyphs) {
