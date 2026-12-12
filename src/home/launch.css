@@ -9,7 +9,7 @@
 .cross .launch-compute,.cross .launch-hours { display:flex; align-items:center; gap:12px; } .cross .launch-busy { color:var(--tan); font-variant-numeric:tabular-nums; }
 .cross .launch-nodes { display:flex; gap:4px; }
 .cross .launch-nodes i { width:12px; height:12px; border-radius:3px; background:#ffffff0f; box-shadow:inset 0 0 0 1px #ffffff24; transition:background var(--t-med),box-shadow var(--t-med); }
-.cross .launch-nodes i[data-busy=true] { background:var(--carrot); box-shadow:inset 0 1px 0 #ffffff40; animation:launch-hum 3.4s ease-in-out infinite alternate; } .cross .launch-nodes i:nth-child(3n) { animation-delay:-1.3s; } .cross .launch-nodes i:nth-child(3n+1) { animation-delay:-2.6s; }
+.cross .launch-nodes i[data-busy=true] { background:var(--carrot); box-shadow:inset 0 1px 0 #ffffff40; } .cross .launch-body[data-live=true] .launch-nodes i[data-busy=true] { animation:launch-hum 3.4s ease-in-out infinite alternate; } .cross .launch-nodes i:nth-child(3n) { animation-delay:-1.3s; } .cross .launch-nodes i:nth-child(3n+1) { animation-delay:-2.6s; }
 .cross .launch-nodes i[data-own=true] { outline:1px solid var(--cream); outline-offset:1.5px; }
 @keyframes launch-hum { from { opacity:1; } to { opacity:.58; } }
 .cross .launch-hours b { min-width:5ch; text-align:right; font:500 15px/16px var(--mono); letter-spacing:0; color:var(--cream); font-variant-numeric:tabular-nums; }
@@ -22,7 +22,7 @@
 .cross .launch-row:hover { background:#ffffff08; } .cross .launch-row:focus-visible { outline:2px solid var(--carrot-lit); outline-offset:-3px; border-radius:8px; }
 .cross .launch-burrow { display:grid; place-items:center; width:36px; height:36px; border-radius:50%; background:var(--s6); border:1px dashed #ffffff47; overflow:hidden; color:var(--tan); transition:border-color var(--t-med); }
 .cross .launch-row[data-phase=running] .launch-burrow { border:1.5px solid var(--carrot); } .cross .launch-row[data-phase=done] .launch-burrow { border-style:solid; }
-.cross .launch-burrow .rabbit { height:23px; margin-top:7px; fill:var(--cream); transform-origin:50% 90%; animation:launch-dig .62s ease-in-out infinite alternate; } .cross .launch-burrow .eye { fill:var(--s6); } .cross .launch-burrow .dirt { fill:var(--tan); }
+.cross .launch-burrow .rabbit { height:23px; margin-top:7px; fill:var(--cream); transform-origin:50% 90%; } .cross .launch-body[data-live=true] .launch-burrow .rabbit { animation:launch-dig .62s ease-in-out infinite alternate; } .cross .launch-burrow .eye { fill:var(--s6); } .cross .launch-burrow .dirt { fill:var(--tan); }
 .cross .launch-burrow .icon { width:20px; height:20px; animation:launch-in var(--t-med) var(--ease) both; }
 @keyframes launch-dig { from { transform:translateY(0) rotate(-4deg); } to { transform:translateY(2.5px) rotate(4deg); } }
 .cross .launch-what { display:grid; gap:5px; min-width:0; animation:launch-in var(--t-med) var(--ease) both; }

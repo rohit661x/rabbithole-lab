@@ -38,15 +38,16 @@ type Slot = { exp: number; phase: "queued" | "running" | "done"; at: number; nod
 type Board = { t: number; next: number; hours: number; slots: Slot[] };
 
 // The still the console opens on, and stays on under reduced motion: one of each state, mid-run.
+const OPENING: Omit<Slot, "exp">[] = [
+  { phase: "running", at: -1.35, nodes: [0, 3] },
+  { phase: "done", at: -.5, nodes: [] },
+  { phase: "running", at: .7, nodes: [5, 1, 6] }, // counted back from its last day below
+  { phase: "queued", at: -.15, nodes: [] },
+];
 const START: Board = (() => {
-  const slots: Slot[] = [
-    { exp: 0, phase: "running", at: -1.35, nodes: [0, 3] },
-    { exp: 1, phase: "done", at: -.5, nodes: [] },
-    { exp: 2, phase: "running", at: .7 - EXPS[2].days, nodes: [5, 1, 6] },
-    { exp: 3, phase: "queued", at: -.15, nodes: [] },
-  ];
+  const slots = EXPS.slice(0, OPENING.length).map((e, i): Slot => ({ exp: i, ...OPENING[i], at: i === 2 ? OPENING[i].at - e.days : OPENING[i].at }));
   const hours = slots.reduce((sum, s) => sum + (s.phase === "running" ? -s.at : s.phase === "done" ? EXPS[s.exp].days : 0) * 24 * EXPS[s.exp].nodes, 0);
-  return { t: 0, next: 4 % EXPS.length, hours, slots };
+  return { t: 0, next: slots.length % Math.max(1, EXPS.length), hours, slots };
 })();
 
 // One step of simulated time. A finished test frees its nodes, lingers, then gives its slot to the next survivor,
@@ -96,7 +97,7 @@ function Console() {
 
   return (
     <Window className="launch-console" title={LOCAL_COPY.windowTitle} state={`${running} ${C.console.running}`}>
-      <div ref={box} className="launch-body" role="group" aria-label={LOCAL_COPY.about}>
+      <div ref={box} className="launch-body" data-live={seen && !reduced} role="group" aria-label={LOCAL_COPY.about}>
         <Strata rows={36} from={.3} to={.75} />
         <div className="launch-strip">
           <span className="launch-compute">
@@ -141,7 +142,7 @@ export function Launch() {
   return (
     <Section id="launch" depth={4} label={C.label} tag={C.tag}>
       <Head title={C.h2} lede={C.sub} align="left" />
-      <Console />
+      {EXPS.length > 0 && <Console />}
       <Cells className="launch-cells">
         {C.cells.map((c, i) => <Cell key={c.title}><Icon name={CELL_ICONS[i]} /><h3>{c.title}</h3><p>{c.body}</p></Cell>)}
       </Cells>

@@ -27,7 +27,7 @@
 .cross .ag-field i[data-s="2"] { background:none; opacity:.66; } .cross .ag-field i[data-s="2"]::after { content:""; width:24%; height:24%; border-radius:50%; background:var(--struck); animation:ag-pop var(--t-med) var(--ease) both; }
 .cross .ag-field i[data-s="3"] { background:var(--leaf); box-shadow:inset 0 0 0 1px #8fc24d; }
 .cross .ag-field .rabbit { fill:var(--ink); } .cross .ag-field .eye { fill:var(--card); }
-.cross .ag-field .rabbit[data-pose=idle] { width:64%; margin-top:18%; animation:ag-bob .9s ease-in-out infinite alternate; }
+.cross .ag-field .rabbit[data-pose=idle] { width:64%; margin-top:18%; } .cross .ag-holes[data-live=true] .rabbit[data-pose=idle] { animation:ag-bob .9s ease-in-out infinite alternate; }
 .cross .ag-field .rabbit[data-pose=leaping] { width:92%; animation:ag-leap var(--t-leap) var(--ease) both; } .cross .ag-field .rabbit[data-pose=leaping] .eye { fill:var(--leaf); } .cross .ag-field .shade { display:none; }
 @keyframes ag-bob { from { transform:translateY(0); } to { transform:translateY(18%); } }
 @keyframes ag-leap { 0% { transform:translateY(50%) scale(.5); opacity:0; } 20% { opacity:1; } 50% { transform:translateY(-62%) scale(1.12); } 78% { transform:translateY(6%) scale(1.04,.94); } 100% { transform:none; } }
@@ -54,7 +54,7 @@
   .cross .ag-holes { padding:56px var(--gutter) 36px; } .cross .ag-scale { max-width:560px; } .cross .ag-ask { grid-template-columns:minmax(0,1fr); padding-block:40px; }
 }
 @media (max-width:600px) {
-  .cross .ag-pair .code-bar [role=tablist] { --tab:60px; } .cross .ag-pair .code-bar [role=tab] { padding-block:9px; }   .cross .ag-line::before { width:34px; padding-right:12px; } .cross .ag-scale dd { font-size:28px; gap:8px; } .cross .ag-scale div { padding-left:12px; } .cross .ag-scale dt { font-size:11px; letter-spacing:0; }
+  .cross .ag-pair .code-bar [role=tablist] { --tab:60px; } .cross .ag-pair .code-bar [role=tab] { padding-block:10px; } .cross .ag-pair .copy-btn,.cross .ag-ask-code .copy-btn { min-height:40px; } .cross .ag-ask-say .more { min-height:40px; }   .cross .ag-line::before { width:34px; padding-right:12px; } .cross .ag-scale dd { font-size:28px; gap:8px; } .cross .ag-scale div { padding-left:12px; } .cross .ag-scale dt { font-size:11px; letter-spacing:0; }
 }
 
 /* ---------- The connect panel: the terminal of this section. Soil, hairlines on soil, mono for keys and code. ---------- */
@@ -123,6 +123,6 @@
   .cross .ag-terminal { margin-inline:-8px; border-radius:14px; } .cross .ag-panel { grid-template-columns:minmax(0,1fr); }
   .cross .ag-picker[data-open=false] .ag-setup,.cross .ag-picker[data-open=true] .ag-intro { display:none; }
   .cross .ag-setup,.cross .ag-soon .ag-tools { border-left:0; } .cross .ag-setup { background:none; } .cross .ag-back { display:inline-flex; }
-  .cross .ag-act,.cross .ag-copy { min-height:40px; } .cross .ag-code .ag-copy { top:7px; right:7px; }
+  .cross .ag-act,.cross .ag-copy,.cross .ag-format select { min-height:40px; } .cross .ag-code .ag-copy { top:7px; right:7px; }
   .cross .ag-key-form { padding:12px 6px 6px 14px; gap:2px 10px; } .cross .ag-key-form label { flex-basis:100%; } .cross .ag-key-form input { min-width:0; }
 }

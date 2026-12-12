@@ -147,7 +147,7 @@ function Holes() {
   }, [seen, reduced]);
   const holes = reduced ? SETTLED.holes : field.holes, count = (kind: number) => holes.filter((h) => h === kind).length;
   return (
-    <div className="ag-holes" ref={box}>
+    <div className="ag-holes" ref={box} data-live={seen && !reduced}>
       <p className="mono-label ag-holes-tag">[ {LOCAL_COPY.illustration} ]</p>
       <div className="ag-field" role="img" aria-label={LOCAL_COPY.field}><Dots holes={holes} /></div>
       <dl className="ag-scale">
