@@ -119,7 +119,7 @@ export function Drift({ tone }: { tone?: "paper" | "soil" }) {
     const soil = tone ? tone === "soil" : Boolean(canvas.closest(".soil"));
     const sheet = new Sheet(canvas, rgb(canvas, soil ? "--cream" : "--ink"), monoFont(canvas));
     const seed = Math.round(hash(host.textContent?.length ?? 0, 3) * 900); // each heading gets its own sky, the same on every visit
-    let veil = new Float32Array(0), t = 0;
+    let veil = new Float32Array(0), t = 0, lean = 0; // lean: with little open room, the clusters spread to fill what there is
     const paint = () => {
       const { cols, rows } = sheet;
       for (let c = 0; c < cols; c++) {
@@ -128,7 +128,7 @@ export function Drift({ tone }: { tone?: "paper" | "soil" }) {
         for (let r = 0; r < rows; r++) {
           const v = veil[r * cols + c];
           if (v < .04) continue;
-          const cloud = ease(.4, .8, noise(c * CW / 170 + seed, (r * CH - t * 5) / 140)); // loose clusters, sinking slowly
+          const cloud = ease(.4 - lean, .8 - lean, noise(c * CW / 170 + seed, (r * CH - t * 5) / 140)); // loose clusters, sinking slowly
           const grain = hash(c + seed, r - fallen), kind = hash(c - seed, r - fallen);
           sheet.put(c, r, grain < cloud * .62 ? 1 + Math.floor(kind * (2.5 + cloud * 8.5)) : 0, (.1 + .06 * kind) * v);
         }
@@ -147,6 +147,7 @@ export function Drift({ tone }: { tone?: "paper" | "soil" }) {
         const open = words.length ? ease(20, 130, Math.min(...words.map((b) => Math.hypot(Math.max(b.x - x, 0, x - b.x - b.w), .45 * Math.max(b.y - y, 0, y - b.y - b.h))))) : ease(.45, 1, Math.hypot((x - w / 2) / (w / 2), (y - h / 2) / (h / 2)));
         veil[r * sheet.cols + c] = open * ease(0, 30, Math.min(x, w - x)) * ease(0, 40, Math.min(y, h - y));
       }
+      lean = Math.max(0, Math.min(.3, (.3 - veil.reduce((sum, v) => sum + v, 0) / veil.length) * 1.4));
       paint();
     };
     let ratio = 0;
