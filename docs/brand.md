@@ -93,7 +93,7 @@ Paper above, soil below. Most of the site is warm notebook paper. Soil appears a
 | `--ink` | `#24170f` | Text and headings. The rabbit on paper. |
 | `--soft` | `#6d5c4c` | Secondary text: captions, the soft half of a two-tone sentence. |
 | `--label` | `#7a6b59` | Monospace labels on paper and card. |
-| `--carrot` | `#f2601d` | The one accent: one phrase per heading, and the main action. |
+| `--carrot` | `#f05e1b` | The one accent: one phrase per heading, and the main action. |
 | `--carrot-ink` | `#a93a05` | Carrot for small text on light: links, the number inside a label. |
 | `--carrot-soft` | `#fde8dc` | Carrot tint, for a highlighted row or tag. |
 | `--leaf` | `#a9d86a` | Survived: fills, rings and ticks. |
@@ -131,11 +131,11 @@ Every ratio here is computed with the WCAG 2 formula by `node scripts/brand-asse
 | `--carrot-ink` | `--paper` | 5.84 | Passes for all text | Links and small accent text |
 | `--carrot-ink` | `--card` | 6.26 | Passes for all text | Links and small accent text on cards |
 | `--carrot-ink` | `--carrot-soft` | 5.38 | Passes for all text | Text on the carrot tint |
-| `--carrot` | `--paper` | **2.97** | **Decoration only** | The carrot phrase in a heading; the focus ring |
-| `--carrot` | `--card` | 3.19 | Large text and graphics only | The carrot phrase in a heading on a card |
-| `--on-carrot` | `--carrot` | 5.44 | Passes for all text | Button text on carrot |
+| `--carrot` | `--paper` | 3.04 | Large text and graphics only | The carrot phrase in a heading; the focus ring |
+| `--carrot` | `--card` | 3.26 | Large text and graphics only | The carrot phrase in a heading on a card |
+| `--on-carrot` | `--carrot` | 5.32 | Passes for all text | Button text on carrot |
 | `--on-carrot` | `--carrot-hover` | 6.12 | Passes for all text | Button text on carrot, under the pointer |
-| `#ffffff` | `--carrot` | 3.24 | Large text and graphics only | White on carrot: not used |
+| `#ffffff` | `--carrot` | 3.32 | Large text and graphics only | White on carrot: not used |
 | `--leaf-ink` | `--leaf-soft` | 8.14 | Passes for all text | The survived tag |
 | `--leaf-ink` | `--leaf` | 5.81 | Passes for all text | Text on a leaf fill |
 | `--leaf-ink` | `--paper` | 8.80 | Passes for all text | Survived text on paper |
@@ -172,7 +172,7 @@ Every ratio here is computed with the WCAG 2 formula by `node scripts/brand-asse
 | `--label-soil` | 4.62 | 5.44 | 6.38 | 7.32 | 8.26 | 8.98 | 9.55 | Passes for all text | Monospace labels |
 | `--label` | 1.82 | 2.14 | 2.51 | 2.89 | 3.26 | 3.54 | 3.77 | Decoration only | The paper label colour: not for soil |
 | `--carrot-lit` | 4.59 | 5.41 | 6.35 | 7.29 | 8.22 | 8.93 | 9.50 | Passes for all text | Accent text and icon strokes |
-| `--carrot` | 2.89 | 3.41 | 3.99 | 4.58 | 5.17 | 5.62 | 5.98 | Decoration only | The carrot phrase in a heading, fills |
+| `--carrot` | 2.82 | 3.33 | 3.90 | 4.48 | 5.06 | 5.49 | 5.84 | Decoration only | The carrot phrase in a heading, fills |
 | `--leaf` | 5.69 | 6.70 | 7.86 | 9.02 | 10.18 | 11.06 | 11.76 | Passes for all text | Survived |
 | `--struck-lit` | 4.62 | 5.44 | 6.38 | 7.32 | 8.26 | 8.98 | 9.55 | Passes for all text | Struck-down text |
 | `--struck` | 2.53 | 2.98 | 3.49 | 4.01 | 4.52 | 4.92 | 5.23 | Decoration only | Struck as a mark or ring |
@@ -183,9 +183,9 @@ Every ratio here is computed with the WCAG 2 formula by `node scripts/brand-asse
 
 ### What failed, and what to do
 
-1. **Carrot on paper misses large text by a hair: 2.97 against 3.** This is the headline's carrot phrase and the focus ring. On card it passes (3.19). The accent is fixed by the brief, so the kit does not change it. The nearest value that passes is `#f15f1c` (3.01 on paper). `#f05e1b` leaves a little room (3.04 on paper, 3.26 on card, button text on it 5.32) and looks the same to the eye. Until the director decides: carrot type on paper is for headings of 24px and up only, and never the only thing that carries a meaning.
+1. **Carrot was nudged so headings pass.** The first value, `#f2601d`, was 2.97 on paper against the 3 that large text needs. The accent is now `#f05e1b`: 3.04 on paper and 3.26 on card. The eye cannot tell the two apart. It is still for large text, graphics and fills only.
 2. **Carrot is never small text.** Under 24px, use `--carrot-ink` on light and `--carrot-lit` on soil. This includes the number inside a bracketed label, which the current site sets in `--carrot` at 12px.
-3. **The focus ring.** A 3px carrot ring has the same 2.97 on paper and 2.89 on topsoil. Use `--carrot-ink` for the ring on paper and card (5.84) and `--carrot-lit` on soil.
+3. **The focus ring.** A 3px carrot ring is 3.04 on paper and 3.26 on card, which passes for a control outline. On soil it is 2.82 on topsoil, so use `--carrot-lit` there.
 4. **Struck has no text colour in the brief.** `--struck` is 3.40 on paper and 2.98 on its own tint. Add `--struck-ink` `#a5341a` for struck-down text on light. Keep `--struck` for rings, strike lines and type of 24px and up on paper or card.
 5. **On shallow soil, carrot and struck are too dark.** `--carrot` only reaches 4.5 from `--s3` down and fails even for large text on `--s0`. `--struck` only reaches 4.5 from `--s4` down. Use `--carrot-lit` `#ff9d68` and `--struck-lit` `#ff9c82` for text and thin strokes on soil. The current site uses `#ff9a62` for this, which is 4.49 on `--s0`.
 6. **The paper label colour fails on every soil step.** Use `--label-soil` `#c9b29b`. The current site uses `#b89f88`, which is 3.73 on `--s0` and 4.40 on `--s1`.
@@ -509,7 +509,7 @@ Three rules that are not tokens, written here with a made-up `.soil` class for w
 .soil { --icon-glow: var(--carrot-lit); }        /* the carrot stroke of icons, on soil */
 ```
 
-Proposed, not applied, because the accent is fixed by the brief: `--carrot` from `#f2601d` to `#f05e1b`. See "What failed" in section 4.
+Applied by the director: `--carrot` moved from `#f2601d` to `#f05e1b` so the carrot phrase in a heading passes on paper. See "What failed" in section 4. The value lives in `src/style.css`, `scripts/brand-assets.mjs` and `scripts/og.html`; change all three together.
 
 ## Regenerating the assets
 

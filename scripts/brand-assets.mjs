@@ -24,7 +24,7 @@ const TOKENS = [
   { name: "ink", hex: "#24170f", group: "Ink", role: "Text and headings" },
   { name: "soft", hex: "#6d5c4c", group: "Ink", role: "Secondary text" },
   { name: "label", hex: "#7a6b59", group: "Ink", role: "Monospace labels on paper" },
-  { name: "carrot", hex: "#f2601d", group: "Carrot", role: "The accent: one phrase per heading, the main action" },
+  { name: "carrot", hex: "#f05e1b", group: "Carrot", role: "The accent: one phrase per heading, the main action" },
   { name: "carrot-ink", hex: "#a93a05", group: "Carrot", role: "Small accent text and links on light" },
   { name: "carrot-soft", hex: "#fde8dc", group: "Carrot", role: "Accent tint" },
   { name: "on-carrot", hex: "#2a1204", group: "Carrot", role: "Text on a carrot fill", added: true },
@@ -167,7 +167,7 @@ const brand = (pose = "idle") => `<span class="brand">${rabbit(pose)}Rabbithole<
 
 const css = `
 :root { --paper:#f8f5ec; --card:#fffdf7; --hair:#e7e0cd; --hair-strong:#d3c9b1; --ink:#24170f; --soft:#6d5c4c; --label:#7a6b59;
-  --carrot:#f2601d; --carrot-ink:#a93a05; --carrot-soft:#fde8dc; --leaf:#a9d86a; --leaf-ink:#2f4d0c; --leaf-soft:#e3f2c9; --struck:#e2573a; --struck-soft:#ffe0d6; --sun:#ffd166;
+  --carrot:#f05e1b; --carrot-ink:#a93a05; --carrot-soft:#fde8dc; --leaf:#a9d86a; --leaf-ink:#2f4d0c; --leaf-soft:#e3f2c9; --struck:#e2573a; --struck-soft:#ffe0d6; --sun:#ffd166;
   --s0:#5f3f2c; --s1:#523526; --s2:#452b1e; --s3:#382217; --s4:#2b1910; --s5:#1f120b; --s6:#140b07; --cream:#fff6e6; --tan:#e6d2ba; --rule:#ffffff17;
   /* Additions proposed by the kit */
   --on-carrot:#2a1204; --carrot-hover:#f76f2e; --carrot-lit:#ff9d68; --struck-ink:#a5341a; --struck-lit:#ff9c82; --label-soil:#c9b29b;
@@ -243,7 +243,7 @@ h2+ul,h2+div { margin-top:36px; }
 .line { display:inline-flex; align-items:center; gap:8px; font-size:15px; }
 
 /* Space and surface */
-.space { display:grid; gap:7px; } .space li { display:flex; align-items:center; gap:14px; font:400 12px/1 var(--mono); color:var(--label); } .space i { display:block; height:14px; background:var(--carrot-soft); border:1px solid #f2601d55; border-radius:3px; } .space b { width:76px; font-weight:500; color:var(--ink); }
+.space { display:grid; gap:7px; } .space li { display:flex; align-items:center; gap:14px; font:400 12px/1 var(--mono); color:var(--label); } .space i { display:block; height:14px; background:var(--carrot-soft); border:1px solid #f05e1b55; border-radius:3px; } .space b { width:76px; font-weight:500; color:var(--ink); }
 .boxes { display:flex; gap:16px; flex-wrap:wrap; } .boxes li { width:132px; height:96px; display:grid; place-items:center; background:var(--card); border:1px solid var(--hair-strong); font:400 12px/1.5 var(--mono); color:var(--label); text-align:center; }
 .lines { display:grid; gap:14px; } .lines li { display:grid; grid-template-columns:150px 1fr; align-items:center; gap:16px; font:400 12px/1 var(--mono); color:var(--label); } .lines i { display:block; }
 .soilbox { background:var(--s3); padding:14px 16px; border-radius:var(--r-1); }

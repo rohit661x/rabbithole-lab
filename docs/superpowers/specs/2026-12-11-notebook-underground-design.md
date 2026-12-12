@@ -68,7 +68,7 @@ Do not copy Firecrawl's code, images, icons or sentences. Structure and craft on
 | `--ink` | `#24170f` | text |
 | `--soft` | `#6d5c4c` | secondary text |
 | `--label` | `#7a6b59` | monospace labels (4.5:1 on paper) |
-| `--carrot` / `--carrot-ink` / `--carrot-soft` | `#f2601d` / `#a93a05` / `#fde8dc` | accent, accent text on light, tint |
+| `--carrot` / `--carrot-ink` / `--carrot-soft` | `#f05e1b` / `#a93a05` / `#fde8dc` | accent, accent text on light, tint |
 | `--leaf` / `--leaf-ink` / `--leaf-soft` | `#a9d86a` / `#2f4d0c` / `#e3f2c9` | survived |
 | `--struck` / `--struck-soft` | `#e2573a` / `#ffe0d6` | struck down |
 | `--sun` | `#ffd166` | the lab's own notes |
