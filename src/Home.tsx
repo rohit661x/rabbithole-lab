@@ -19,7 +19,8 @@ import { Why } from "./home/Why";
 
 export function Home({ seen, finished, here, typed, labs, onStart, onDirect, onExplore }: { seen: Node[]; finished: boolean; here: number; typed: Typed; labs: ReactNode; onStart: (topic: string) => void; onDirect: (question: string) => void; onExplore: () => void }) {
   return (
-    <main className="cross">
+    <div className="cross">
+      <main>
       <Bar here={here} />
       <DepthGauge />
       <Hero typed={typed} onStart={onStart} onDirect={onDirect} />
@@ -38,7 +39,8 @@ export function Home({ seen, finished, here, typed, labs, onStart, onDirect, onE
       <Specimens onDirect={onDirect} />
       <Access />
       <Closing labs={labs} onStart={onStart} onDirect={onDirect} />
+      </main>
       <Footer />
-    </main>
+    </div>
   );
 }

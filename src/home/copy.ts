@@ -92,7 +92,7 @@ export const COPY = {
           bold: "The specialists read what is already published.",
           soft: "Each one searches a paper index and reports what is known and what is still open.",
         },
-        note: "A dig reads 40 to 70 paper abstracts.",
+        note: "A typical dig reads 40 to 100 paper abstracts.",
       },
       {
         tab: "Strike down",

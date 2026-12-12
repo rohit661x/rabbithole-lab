@@ -83,3 +83,7 @@
 .cross .count-up { font-variant-numeric:tabular-nums; }
 @media (max-width:1279px) { .cross .in { border-inline:0; } .cross .sec>.in::before,.cross .sec>.in::after { display:none; } }
 .cross pre code { font:inherit; }
+/* The page root is a plain block: the app's old two-pane `main` rules and its projector zoom do not apply here. */
+.cross>main { display:block; height:auto; zoom:1; }
+/* The lab view draws pebbles on its own `.soil`; homepage soil bands use type for texture instead. */
+.cross .sec.soil::before { content:none; }

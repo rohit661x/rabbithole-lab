@@ -57,3 +57,4 @@
 .cross .bar-sheet a { display:flex; justify-content:space-between; padding:13px 2px; font-size:17px; color:var(--ink); text-decoration:none; border-bottom:1px solid var(--hair); } .cross .bar-sheet a::after { content:"›"; color:var(--label); } .cross .bar-sheet a:last-child { border-bottom:0; }
 @media (max-width:860px) { .cross .bar-menu { display:grid; } }
 @media (min-width:861px) { .cross .bar-sheet { display:none; } }
+@media (max-width:600px) { .cross .asker .modes>*,.cross .asker .go-dig { min-height:40px; display:inline-flex; align-items:center; justify-content:center; } .cross .tries button,.cross .fields button { min-height:36px; } }

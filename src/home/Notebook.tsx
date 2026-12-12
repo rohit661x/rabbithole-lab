@@ -183,6 +183,12 @@ export function Notebook() {
   const entry = ENTRIES.find((e) => e.slug === slug) ?? ENTRIES[0], signed = name.trim();
 
   const pick = (next: string) => { if (next === slug) return; setGone(slug); setSlug(next); setTurns((n) => n + 1); };
+  // Other sections can ask for a particular entry before they scroll here ("See its notebook entry").
+  useEffect(() => {
+    const on = (e: Event) => { const want = (e as CustomEvent<{ slug?: string }>).detail?.slug; if (want && ENTRIES.some((x) => x.slug === want)) pick(want); };
+    addEventListener("rabbithole:entry", on);
+    return () => removeEventListener("rabbithole:entry", on);
+  });
   // The page that was turned stays for a moment while it lifts away.
   useEffect(() => { if (!gone) return; const t = setTimeout(() => setGone(null), 260); return () => clearTimeout(t); }, [gone, turns]);
   useEffect(() => { if (!saved) return; const t = setTimeout(() => setSaved(false), 2000); return () => clearTimeout(t); }, [saved]);
