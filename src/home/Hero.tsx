@@ -14,7 +14,7 @@ import "./hero.css";
 export function Bar({ here }: { here: number }) {
   const [scrolled, setScrolled] = useState(false);
   useEffect(() => {
-    const on = () => setScrolled(scrollY > 8);
+    const on = () => setScrolled(scrollY > 160);
     on();
     addEventListener("scroll", on, { passive: true });
     return () => removeEventListener("scroll", on);

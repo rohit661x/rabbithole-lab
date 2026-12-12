@@ -72,9 +72,9 @@ export function Window({ title, state, className = "", children }: { title: Reac
 
 export function CopyButton({ text, label }: { text: string; label: string }) {
   const [done, setDone] = useState(false);
-  useEffect(() => { if (!done) return; const t = setTimeout(() => setDone(false), 1600); return () => clearTimeout(t); }, [done]);
+  useEffect(() => { if (!done) return; const t = setTimeout(() => setDone(false), 2000); return () => clearTimeout(t); }, [done]);
   const copy = async () => { try { await navigator.clipboard.writeText(text); setDone(true); } catch { /* clipboard blocked: the text stays selectable */ } };
-  return <button type="button" className="copy-btn" onClick={copy} aria-label={label}><span aria-live="polite">{done ? "Copied" : "Copy"}</span></button>;
+  return <button type="button" className="copy-btn" data-done={done} onClick={copy} aria-label={label}><span aria-live="polite">{done ? "Copied" : "Copy"}</span></button>;
 }
 
 // Colour comments and strings only. Anything cleverer misleads on mixed shell, JSON and TypeScript.
