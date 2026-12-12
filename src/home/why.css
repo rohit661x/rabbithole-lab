@@ -26,7 +26,7 @@
 .cross .why-panel { grid-area:panel; display:flex; flex-direction:column; min-width:0; background:var(--card); }
 .cross .why-head { display:grid; grid-template-columns:36px minmax(0,1fr) auto; column-gap:14px; align-items:start; padding:18px 24px 17px; }
 .cross .why-q { font:600 19px/1.25 var(--display); letter-spacing:-.015em; text-wrap:balance; padding-top:1px; }
-.cross .why-meta { display:flex; flex-wrap:wrap; margin-top:7px; } .cross .why-meta span+span::before { content:"·"; margin-inline:8px; opacity:.6; }
+.cross .why-meta { display:flex; flex-wrap:wrap; margin-top:7px; } .cross .why-meta span:not(:last-child)::after { content:"·"; margin-inline:8px; opacity:.6; }
 .cross .why-head-end { display:flex; align-items:center; gap:14px; min-height:36px; }
 .cross .why-status { display:inline-flex; align-items:center; justify-content:flex-end; gap:8px; min-width:14ch; font:500 12px/1 var(--mono); letter-spacing:.06em; text-transform:uppercase; color:var(--carrot-ink); white-space:nowrap; }
 .cross .why-status>i { width:7px; height:7px; border-radius:50%; background:var(--carrot); animation:why-live 1s ease-in-out infinite alternate; }
@@ -52,8 +52,11 @@
 .cross .why-ideas { flex:1; display:flex; flex-direction:column; padding:0; list-style:none; }
 .cross .why-idea { position:relative; flex:1 0 auto; display:grid; grid-template-columns:36px minmax(0,1fr) auto minmax(108px,auto); column-gap:14px; row-gap:4px; align-items:center; align-content:start; padding:15px 24px 16px; border-top:1px solid var(--hair); transition:background var(--t-med); }
 .cross .why-idea::before,.cross .why-revised::before { content:""; position:absolute; left:0; top:-1px; bottom:0; width:2px; background:var(--struck); transform:scaleY(0); transform-origin:top; transition:transform var(--t-med) var(--ease); }
-.cross .why-idea[data-end=struck]::before,.cross .why-idea[data-end=survived]::before,.cross .why-revised[data-on=true]::before { transform:none; }
-.cross .why-idea[data-end=survived] { background:color-mix(in srgb,var(--leaf-soft) 62%,var(--card)); } .cross .why-idea[data-end=survived]::before { background:var(--leaf-ink); }
+.cross .why-idea[data-end=struck]::before,.cross .why-revised[data-on=true]::before { transform:none; }
+/* The survivor lifts off the list: a leaf card with a ring and soft stacked shadows, resting inside its row. */
+.cross .why-idea { isolation:isolate; }
+.cross .why-lift { position:absolute; inset:5px 8px; z-index:-1; border-radius:12px; background:color-mix(in srgb,var(--leaf-soft) 66%,var(--card)); box-shadow:0 0 0 1px color-mix(in srgb,var(--leaf-ink) 26%,transparent),0 1px 2px #24170f12,0 8px 16px -8px #24170f2b,0 22px 30px -22px #24170f33; opacity:0; transform:scale(.985); transition:opacity var(--t-med) var(--ease),transform var(--t-med) var(--ease); }
+.cross .why-idea[data-end=survived] .why-lift { opacity:1; transform:none; }
 .cross .why-idea .why-den { grid-row:1/span 2; align-self:start; margin-top:-6px; }
 .cross .why-name { display:flex; align-items:baseline; gap:10px; min-width:0; }
 .cross .why-name small { flex:none; font:400 12px/1 var(--mono); letter-spacing:.04em; color:var(--label); }
@@ -129,15 +132,16 @@
 @media (max-width:1100px) {
   .cross .why-pick-head,.cross .why-tab { padding-right:20px; }
   .cross .why-idea { grid-template-columns:36px minmax(0,1fr) auto; }
-  .cross .why-checks { grid-column:2; grid-row:2; } .cross .why-verdict { grid-column:3; } .cross .why-text { grid-column:2/4; grid-row:3; } .cross .why-more { grid-column:2/4; grid-row:4; justify-self:start; padding-left:0; }
-  .cross .why-count dd { font-size:21px; }
+  .cross .why-checks { grid-column:2; grid-row:2; } .cross .why-verdict { grid-column:3; } .cross .why-text { grid-column:2/4; grid-row:3; } .cross .why-more { grid-column:3; grid-row:2; align-self:center; padding-top:0; }
+  .cross .why-count>div { padding-left:18px; padding-right:8px; } .cross .why-count dt .icon { display:none; } .cross .why-count dd { font-size:21px; }
 }
 /* Phone and tablet: the list becomes a row of chips above the panel. */
 @media (max-width:899px) {
-  .cross .why-grid { grid-template-columns:minmax(0,1fr); grid-template-areas:"pick" "panel" "count" "real"; }
-  .cross .why-pick { border-right:0; border-bottom:1px solid var(--hair); }
-  .cross .why-pick-head { padding:16px var(--gutter) 2px; }
-  .cross .why-tabs { flex:none; display:flex; gap:8px; overflow-x:auto; padding:10px var(--gutter) 16px; scroll-padding-inline:var(--gutter); scrollbar-width:none; }
+  .cross .why-grid { grid-template-columns:minmax(0,1fr); grid-template-areas:"head" "tabs" "panel" "count" "key" "real"; }
+  .cross .why-pick { display:contents; }
+  .cross .why-pick-head { grid-area:head; padding:16px var(--gutter) 2px; }
+  .cross .why-tabs { grid-area:tabs; display:flex; gap:8px; overflow-x:auto; padding:10px var(--gutter) 16px; border-bottom:1px solid var(--hair); scroll-padding-inline:var(--gutter); scrollbar-width:none; }
+  .cross .why-key { grid-area:key; padding-inline:var(--gutter); } .cross .why-key dl { grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:28px; }
   .cross .why-tab { flex:none; align-content:center; min-height:44px; padding:0 14px; border:0; border-radius:8px; box-shadow:inset 0 0 0 1px var(--hair-strong); }
   .cross .why-tab[aria-selected=true] { box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--carrot) 45%,transparent); }
   .cross .why-tab-field,.cross .why-tab-q { display:none; }
@@ -150,6 +154,8 @@
 @media (max-width:640px) {
   .cross .why-head { grid-template-columns:36px minmax(0,1fr); row-gap:10px; } .cross .why-head-end { grid-column:1/-1; justify-content:space-between; }
   .cross .why-replay { min-height:40px; padding-inline:10px 13px; } .cross .why-more { min-height:40px; }
+  .cross .why-meta { letter-spacing:.02em; } .cross .why-out { grid-template-columns:minmax(0,1fr); gap:6px; } .cross .why-links { display:flex; flex-wrap:wrap; gap:0 22px; }
+  .cross .why-key dl { grid-template-columns:minmax(0,1fr); }
   .cross .why-revised { flex-wrap:wrap; } .cross .why-revised span { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
   .cross .why-count { grid-template-columns:repeat(6,minmax(0,1fr)); } .cross .why-count>div { grid-column:span 2; padding-right:8px; } .cross .why-count>div:nth-child(n+4) { grid-column:span 3; border-top:1px solid var(--hair); } .cross .why-count>div:nth-child(4) { border-left:0; }
 }

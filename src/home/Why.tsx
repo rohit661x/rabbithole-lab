@@ -169,6 +169,7 @@ function IdeaRow({ idea, run, stage, checks, dense }: { idea: Idea; run: Specime
   const toggles = settled && dense && Boolean(idea.why || proof); // a long list folds each row to two lines
   return (
     <li className="why-idea" data-stage={stage} data-end={settled ? idea.status : undefined} data-open={open}>
+      {won && <i className="why-lift" aria-hidden="true" />}
       <span className="why-den" aria-hidden="true">{stage !== "undug" && <Rabbit key={pose} pose={pose} />}</span>
       <p className="why-name"><small>{idea.id}</small><b><span>{idea.name}</span></b></p>
       <span className="why-checks">{idea.checks.map((c, k) => <Check key={c.id} id={c.id} name={c.name} result={k < checks ? c.result : "pending"} />)}</span>

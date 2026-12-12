@@ -29,6 +29,7 @@ const LOCAL_COPY = {
   survivedOf: "1 of {n} ideas survived",
   pass: "passed", fail: "failed",
   notebook: "See its notebook entry",
+  next: "Next: {step}", again: "Back to step one",
 } as const;
 const L = LOCAL_COPY;
 const fill = (s: string, v: Record<string, string | number>) => s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
@@ -68,7 +69,6 @@ function Build() {
 
 // 02. Which paper indexes the specialists searched, how often, and with what words.
 const USED = TOOLS.map((t) => ({ ...t, queries: searches.filter((s) => s.title === t.name).flatMap((s) => (s.brief ? [s.brief] : [])) }));
-const MOST = Math.max(1, ...USED.map((u) => u.queries.length));
 function Search({ on, live }: { on: boolean; live: boolean }) {
   // While the step is open, each index shows its real queries one after another.
   const [turn, setTurn] = useState(0);
@@ -90,9 +90,9 @@ function Search({ on, live }: { on: boolean; live: boolean }) {
             <li key={u.id} className="descent-in" data-used={n > 0} style={nth(i)}>
               <span className="descent-tile" aria-hidden="true"><Instrument id={u.id} /></span>
               <b>{u.name}</b>
-              {n ? <span className="descent-query"><span key={query}>{query}</span></span> : <span className="descent-unused">{L.unused}</span>}
+              <span className="descent-each" aria-hidden="true">{u.queries.map((q, k) => <i key={q} style={nth(k)} />)}</span>
               {n > 0 && <span className="descent-used">{fill(n === 1 ? L.search : L.searchesN, { n })}</span>}
-              {n > 0 && <i className="descent-meter" aria-hidden="true" style={{ "--share": n / MOST } as CSSProperties} />}
+              {n ? <span className="descent-query"><span key={query}>{query}</span></span> : <span className="descent-unused">{L.unused}</span>}
             </li>
           );
         })}
@@ -246,6 +246,11 @@ export function Descent() {
               <div className="descent-show">{shows[i]}</div>
             </div>
           ))}
+          <p className="descent-nav">
+            <button type="button" className="btn quiet" onClick={() => setOn((on + 1) % C.steps.length)}>
+              {on < C.steps.length - 1 ? fill(L.next, { step: C.steps[on + 1].tab }) : L.again}<Icon name={on < C.steps.length - 1 ? "arrow" : "repeat"} />
+            </button>
+          </p>
         </div>
       </div>
     </Section>
