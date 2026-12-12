@@ -187,7 +187,7 @@ export function Notebook() {
   useEffect(() => { if (!saved) return; const t = setTimeout(() => setSaved(false), 2000); return () => clearTimeout(t); }, [saved]);
   const write = (next: string) => { const v = next.slice(0, MAX); setName(v); remember(v.trim()); };
   const download = () => { save(`rabbithole-entry-${entry.slug}.md`, markdown(entry, signed)); setSaved(true); };
-  const citation = cite(entry, signed);
+  const citation = cite(entry, signed), [citeHead, citeTail = ""] = cite(entry, "\u0000").split("\u0000");
 
   const nameField = (
     <div className="nb-name">
@@ -234,7 +234,7 @@ export function Notebook() {
       </div>
 
       <div className="nb-cite bleed">
-        <p className="nb-cite-line"><Icon name="notebook" />{citation}</p>
+        <p className="nb-cite-line"><Icon name="notebook" />{citeHead}<b>{signed || C.namePlaceholder}</b>{citeTail}</p>
         <CopyButton text={citation} label="Copy the citation" />
       </div>
       <p className="nb-foot">{C.footnote}</p>

@@ -4,7 +4,7 @@
 .cross .nb-side .head { padding-bottom:36px; }
 
 /* The name field */
-.cross .nb-name { display:grid; gap:10px; max-width:440px; }
+.cross .nb-name { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; max-width:440px; }
 .cross .nb-name label { justify-self:start; }
 .cross .nb-input { display:flex; align-items:center; gap:11px; height:52px; padding:0 14px; border-radius:10px; background:var(--card); box-shadow:0 0 0 1px var(--hair-strong),var(--lift-1); transition:box-shadow var(--t-fast); }
 .cross .nb-input:focus-within { box-shadow:0 0 0 1.5px var(--carrot),0 0 0 5px var(--carrot-soft); }
@@ -16,7 +16,7 @@
 
 /* Which entry to show: a tray with one raised pill that travels. */
 .cross .nb-pick { display:grid; justify-items:start; gap:10px; margin-top:30px; } .cross .nb-side .head+.nb-pick { margin-top:0; }
-.cross .nb-tabs { position:relative; display:flex; max-width:100%; padding:3px; border-radius:11px; background:color-mix(in srgb,var(--ink) 5%,transparent); box-shadow:inset 0 1px 2px #24170f0f; overflow-x:auto; scrollbar-width:none; }
+.cross .nb-tabs { position:relative; display:flex; max-width:100%; padding:3px; border-radius:11px; background:color-mix(in srgb,var(--ink) 5%,transparent); box-shadow:inset 0 1px 2px #24170f0f; }
 .cross .nb-tabs [role=tab] { position:relative; z-index:1; min-height:34px; padding:6px 13px; border-radius:8px; font-size:14px; font-weight:500; color:var(--soft); white-space:nowrap; transition:color var(--t-fast); }
 .cross .nb-tabs [role=tab]:hover,.cross .nb-tabs [role=tab][aria-selected=true] { color:var(--ink); }
 .cross .nb-pill { position:absolute; top:3px; left:0; height:calc(100% - 6px); border-radius:8px; background:var(--card); box-shadow:0 0 0 1px #24170f0a,0 1px 2px #24170f1f,0 4px 8px -4px #24170f1f; transition:transform 340ms cubic-bezier(.3,1.14,.4,1),width 340ms var(--ease); pointer-events:none; }
@@ -28,16 +28,17 @@
 
 /* The desk: two sheets, the top one a little askew. */
 .cross .nb-stage { min-width:0; padding-top:clamp(28px,6vw,96px); }
-.cross .nb-desk { --row:28px; --tilt:-.6deg; position:relative; display:grid; }
-.cross .nb-desk::before { content:""; grid-area:1/1; border:1px solid var(--hair-strong); border-radius:6px; background:var(--card); box-shadow:var(--lift-1); transform:rotate(1.2deg); }
+.cross .nb-desk { --row:28px; --tilt:-.6deg; --under:rotate(1.2deg); position:relative; display:grid; }
+.cross .nb-desk::before { content:""; grid-area:1/1; border:1px solid var(--hair-strong); border-radius:6px; background:var(--card); box-shadow:var(--lift-1); transform:var(--under); }
 .cross .nb-sheet { grid-area:1/1; position:relative; display:flex; flex-direction:column; min-width:0; padding:var(--row) 40px var(--row) 84px; border:1px solid var(--hair-strong); border-radius:6px; transform:rotate(var(--tilt));
   background:repeating-linear-gradient(transparent 0 calc(var(--row) - 1px),color-mix(in srgb,var(--hair) 62%,transparent) calc(var(--row) - 1px) var(--row)) 0 -3px,var(--card);
   box-shadow:var(--lift-2),0 16px 24px -12px #24170f0d,0 56px 56px -24px #24170f12; }
 .cross .nb-sheet[data-state=off],.cross .nb-sheet[data-state=out] { visibility:hidden; opacity:0; pointer-events:none; }
-.cross .nb-sheet[data-state=out] { animation:nb-lift 220ms ease-in both; }
-.cross .nb-sheet[data-state=in] { animation:nb-settle 300ms var(--ease) both; }
-@keyframes nb-lift { from { visibility:visible; opacity:1; transform:rotate(var(--tilt)); } to { visibility:visible; opacity:0; transform:translate(-12px,-20px) rotate(calc(var(--tilt)*5)); } }
-@keyframes nb-settle { from { opacity:0; transform:translate(8px,-14px) rotate(calc(var(--tilt)*-2.4)); } to { opacity:1; transform:rotate(var(--tilt)); } }
+/* Turning the page: the top sheet lifts away, and the one that was waiting underneath comes forward and straightens. */
+.cross .nb-sheet[data-state=out] { z-index:2; animation:nb-lift 240ms cubic-bezier(.5,0,.8,.4) both; }
+.cross .nb-sheet[data-state=in] { z-index:1; animation:nb-settle 300ms var(--ease) both; }
+@keyframes nb-lift { from { visibility:visible; opacity:1; transform:rotate(var(--tilt)); } 55% { opacity:.9; } to { visibility:visible; opacity:0; transform:translate(-22px,-30px) rotate(calc(var(--tilt) - 2.6deg)); } }
+@keyframes nb-settle { from { transform:var(--under); } to { transform:rotate(var(--tilt)); } }
 /* The margin line and the punch holes. */
 .cross .nb-sheet::before { content:""; position:absolute; top:0; bottom:0; left:56px; width:1px; background:color-mix(in srgb,var(--carrot) 36%,transparent); }
 .cross .nb-holes { position:absolute; top:0; bottom:0; left:21px; display:flex; flex-direction:column; justify-content:space-around; padding-block:7%; pointer-events:none; }
@@ -87,7 +88,7 @@
 
 /* The citation strip */
 .cross .nb-cite { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-top:clamp(44px,5.4vw,80px); padding:13px var(--gutter); border-block:1px solid var(--hair); }
-.cross .nb-cite-line { min-width:0; font:400 13px/20px var(--mono); color:var(--ink); overflow-wrap:anywhere; } .cross .nb-cite-line .icon { width:18px; height:18px; margin-right:11px; vertical-align:-4px; color:var(--label); }
+.cross .nb-cite-line { min-width:0; font:400 13px/20px var(--mono); color:var(--soft); overflow-wrap:anywhere; } .cross .nb-cite-line b { font-weight:500; color:var(--ink); } .cross .nb-cite-line .icon { width:18px; height:18px; margin-right:11px; vertical-align:-4px; color:var(--label); }
 .cross .nb-foot { margin-top:14px; font-size:13.5px; line-height:20px; color:var(--soft); }
 
 @media (max-width:1099px) {
@@ -101,8 +102,7 @@
   .cross .nb-below { margin-top:40px; } .cross .nb-name { max-width:none; }
 }
 @media (max-width:600px) {
-  .cross .nb-desk { --tilt:0deg; }
-  .cross .nb-desk::before { transform:translate(5px,6px); }
+  .cross .nb-desk { --tilt:0deg; --under:translate(5px,6px); }
   .cross .nb-sheet { padding:var(--row) 18px var(--row) 50px; }
   .cross .nb-sheet::before { left:34px; } .cross .nb-holes { left:11px; } .cross .nb-holes i { width:11px; height:11px; }
   .cross .nb-wrong::before { left:-17px; }
