@@ -61,7 +61,7 @@ function scene(root: HTMLElement, canvas: HTMLCanvasElement) {
   };
   function soil() {
     for (const f of fields) for (let c = 0; c < f.cols; c++) {
-      const top = crest(f, c), risen = Math.floor(soilClock * (.25 + .45 * hash(c, f.seed)) + hash(c, f.seed + 1) * 64); // each column rises a row at a time, at its own pace
+      const top = crest(f, c), risen = Math.floor(soilClock * (.3 + .5 * hash(c, f.seed)) + hash(c, f.seed + 1) * 64); // each column rises a row at a time, at its own pace
       for (let r = 0; r < f.rows; r++) {
         const depth = 1 - (f.rows - r - .5) / f.rows / top, open = f.open[r * f.cols + c];
         if (depth <= 0 || !open) { f.sheet.put(c, r, 0, 0); continue; }
@@ -225,7 +225,7 @@ function scene(root: HTMLElement, canvas: HTMLCanvasElement) {
 
   function step(dt: number) {
     clock += dt;
-    if (clock >= nextLook) { nextLook = clock + 1500; if (layout() !== laid) fit(); }
+    if (clock >= nextLook) { nextLook = clock + 1500; if (layout() !== laid || pixelRatio() !== dpr) fit(); }
     for (const t of tunnels) if (t.dug < t.len) t.dug = Math.min(t.len, t.dug + t.speed * dt / 1000); else t.fade += dt / 1000;
     tunnels = tunnels.filter((t) => t.fade < 1 || (t.nodes.forEach((n) => taken.delete(n)), false));
     if (clock >= nextDig && tunnels.length < (phone ? 1 : W < 900 ? 2 : 3)) { const t = dig(); if (t) tunnels.push(t); nextDig = clock + 1100 + rnd() * 2400; }

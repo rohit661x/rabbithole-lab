@@ -137,7 +137,7 @@ export function Drift({ tone }: { tone?: "paper" | "soil" }) {
     const fit = () => {
       const w = canvas.clientWidth, h = canvas.clientHeight;
       if (!w || !h) return;
-      sheet.fit(w, h, pixelRatio());
+      sheet.fit(w, h, ratio = pixelRatio());
       const words = wordBoxes(host, canvas);
       veil = new Float32Array(sheet.cols * sheet.rows);
       for (let r = 0; r < sheet.rows; r++) for (let c = 0; c < sheet.cols; c++) {
@@ -149,7 +149,8 @@ export function Drift({ tone }: { tone?: "paper" | "soil" }) {
       }
       paint();
     };
-    step.current = () => { t += 1 / 12; paint(); };
+    let ratio = 0;
+    step.current = () => { t += 1 / 12; if (pixelRatio() !== ratio) fit(); else paint(); }; // a zoom changes the pixel ratio without resizing the box
     const sizes = new ResizeObserver(fit); // also runs once now, before the first paint
     sizes.observe(canvas);
     document.fonts?.addEventListener?.("loadingdone", fit); // the words move when the fonts arrive
