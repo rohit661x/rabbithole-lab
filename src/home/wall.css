@@ -36,7 +36,7 @@
 .cross .wall-year { display:inline-block; margin-left:8px; font:400 12px/1 var(--mono); color:var(--label); }
 
 /* Prove it wrong opens in place. */
-.cross .wall-wrong { align-self:end; margin-top:16px; border-block:1px solid var(--hair); }
+.cross .wall-wrong { margin-top:16px; border-block:1px solid var(--hair); }
 .cross .wall-wrong summary { display:flex; align-items:center; gap:9px; min-height:44px; font-size:14.5px; font-weight:500; color:var(--ink); cursor:pointer; list-style:none; transition:color var(--t-fast); } .cross .wall-wrong summary::-webkit-details-marker { display:none; }
 .cross .wall-wrong summary:hover { color:var(--carrot-ink); }
 .cross .wall-wrong summary .icon { width:16px; height:16px; transition:transform var(--t-med) var(--ease); } .cross .wall-wrong[open] summary .icon { transform:rotate(45deg); }

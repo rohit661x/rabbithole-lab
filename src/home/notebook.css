@@ -74,7 +74,7 @@
 .cross .nb-sign { display:grid; grid-template-columns:minmax(0,1fr) auto; column-gap:32px; align-items:end; margin-top:auto; padding-top:var(--row); }
 .cross .nb-by,.cross .nb-on { display:grid; min-width:0; }
 .cross .nb-line { position:relative; display:flex; align-items:flex-end; min-height:calc(var(--row)*2); container-type:inline-size; }
-.cross .nb-ink { display:block; max-width:100%; margin-bottom:1px; padding-inline:2px 6px; font:600 clamp(23px,calc(100cqi/(var(--n)*.4)),40px)/1 var(--script); color:var(--ink); overflow-wrap:anywhere; }
+.cross .nb-ink { display:block; max-width:100%; margin-bottom:1px; padding-inline:2px 6px; font:600 clamp(23px,calc(100cqi/(var(--n)*.46)),40px)/1 var(--script); color:var(--ink); overflow-wrap:anywhere; }
 /* Pencilled in until a name is typed. 48% ink keeps these large letters at 3:1 on the card. */
 .cross .nb-ink[data-empty] { color:color-mix(in srgb,var(--ink) 48%,transparent); }
 .cross .nb-by { cursor:text; } .cross .nb-line::after { transition:background var(--t-fast); } .cross .nb-by:hover .nb-line::after { background:var(--carrot); }
@@ -97,10 +97,10 @@
   .cross .nb-layout { grid-template-columns:minmax(0,4fr) minmax(0,7fr); }
   .cross .nb-tabs { width:100%; } .cross .nb-tabs [role=tab] { flex:1 1 0; min-height:42px; padding:5px 6px; font-size:13.5px; line-height:1.15; text-align:center; white-space:normal; }
 }
-@media (max-width:899px) {
+@media (max-width:1023px) {
   .cross .nb-layout { grid-template-columns:minmax(0,1fr); gap:0; } .cross .nb-side { position:static; }
   .cross .nb-side .head { padding-bottom:30px; }
-  .cross .nb-stage { padding-top:36px; } .cross .nb-desk,.cross .nb-below { max-width:680px; }
+  .cross .nb-stage { padding-top:36px; } .cross .nb-pick,.cross .nb-desk,.cross .nb-below { max-width:720px; }
   .cross .nb-below { margin-top:40px; } .cross .nb-name { max-width:none; }
 }
 @media (max-width:600px) {
@@ -115,7 +115,7 @@
   .cross .nb-pair { grid-template-columns:minmax(0,1fr); row-gap:var(--row); }
   .cross .nb-sign { grid-template-columns:minmax(0,1fr); }
   .cross .nb-on { display:flex; gap:12px; align-items:baseline; } .cross .nb-on time { min-height:var(--row); } .cross .nb-on time::after { display:none; }
-  .cross .nb-ink { font-size:clamp(22px,calc(100cqi/(var(--n)*.4)),34px); }
+  .cross .nb-ink { font-size:clamp(22px,calc(100cqi/(var(--n)*.46)),34px); }
   .cross .nb-actions .btn { flex:1 1 auto; }
   .cross .nb-cite { align-items:flex-start; }
 }

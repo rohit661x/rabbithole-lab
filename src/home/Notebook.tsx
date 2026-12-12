@@ -31,7 +31,7 @@ const remember = (name: string) => { try { if (name) localStorage.setItem(STORE,
 
 /** True while the page is one column wide. There the name field moves under the sheet, beside the signature it writes. */
 function useOneColumn() {
-  const query = "(max-width: 899px)";
+  const query = "(max-width: 1023px)"; // the same width as the one-column rule in notebook.css
   const [hit, setHit] = useState(() => typeof matchMedia === "function" && matchMedia(query).matches);
   useEffect(() => { const q = matchMedia(query), on = () => setHit(q.matches); on(); q.addEventListener("change", on); return () => q.removeEventListener("change", on); }, []);
   return hit;
